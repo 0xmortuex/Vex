@@ -1,5 +1,13 @@
 # Changelog
 
+## v58.18.6 (2026-11-19) — An update installs when Vex closes for it, and a put-off update installs at the next close
+
+Two fixes to how Vex quits, both found through updates. Sometimes you pressed Update now, Vex closed, and nothing came back: Vex was still running with no window and the installer had never started. And an update that was downloaded but not installed was meant to install the next time you closed Vex, and did not.
+
+### Fixed
+- **Vex closed for an update and never came back.** Found on the owner's PC: Update now was pressed, the window closed, and the new version never opened. Vex was still in Task Manager, and the update log stopped at "installing" with no "installer started" after it. Vex does some work as it quits and then asks to quit again. When that work had nothing to do, it asked too early, the request was lost, and Vex stayed running with no window. It happened only some of the time, and pressing Update now again usually worked. Vex now asks at a moment when the request is always heard. A copy that still has the fault can be helped by hand: end Vex in Task Manager, open it and press Update now again. Try: When the update cover appears, press Update now. Vex closes and opens again as the new version.
+- **A downloaded update that was put off did not install when Vex closed.** An update that was downloaded but not installed, because Vex was closed some other way or the install above never started, is installed the next time you close Vex. It was not. Of the several things Vex does as it quits, the first to finish let Vex quit while the others, the update among them, were still working. Saving the page index and stopping local services could be cut short the same way. Vex now quits when all of it has finished. If something has still not finished after 30 seconds, Vex quits without it, so that it is never left running with no window, and records what it stopped waiting for with the crashes it keeps (and in the update log when it was the update). Try: With an update downloaded and not installed, close Vex with the X. It installs the update and opens again as the new version.
+
 ## v58.7.3 (2026-11-18) — Discord is a plain web page in Vex, and Claude in Chrome connects
 
 Two changes. Discord in Vex is now the plain discord.com page: Vex adds no client mod, script, style or extension to it and presses nothing in it. Everything that did is removed, and that takes several Discord features with it; they are listed under Removed. And on claude.ai in Vex's Claude panel, the chat said "Claude in Chrome isn't connected" while the Claude extension's own settings page showed you signed in. The extension's background script never heard that you had signed in, so it never connected. It hears it now.
