@@ -167,7 +167,7 @@ describe('Vex quits', () => {
 describe('wiring in main.js', () => {
   it('the window’s message is checked again, and the quit waits for the sweep', () => {
     expect(main).toMatch(/ipcMain\.handle\('siteforget:run'[\s\S]{0,700}_siteForget\.afterTabClosed\(/);
-    expect(main).toMatch(/_siteForget\.onQuit\(\)[\s\S]{0,200}\.finally\(\(\) => app\.quit\(\)\)/);
+    expect(main).toMatch(/_siteForget\.onQuit\(\)[\s\S]{0,200}\.finally\(_quitAgain\)/);   // tests/main/quitAgain.test.js
     expect(main).toMatch(/quitPartitions: \(\) => BROWSING_SESSIONS/);
   });
   it('a private window cannot ask for it', () => {
