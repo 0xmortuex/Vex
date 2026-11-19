@@ -1611,14 +1611,22 @@ app.on('browser-window-created', (_e, win) => {
 const _exitWatch = require('./main/exit-kinds').createExitWatch();
 app.on('before-quit', () => _exitWatch.mark('quitting'));
 app.on('before-quit', () => { if (_trayKeepInst) _trayKeepInst.markQuitting(); });
-// A will-quit handler that held the quit back asks for it again through this,
-// never with app.quit() straight from its promise. Electron ignores app.quit()
-// while it is still inside the quit being held back, and work with nothing to
-// do settles before that quit has returned. Closing for an update reaches
-// will-quit that way: Vex stayed running with no window and the installer
-// never started (found 2026-11-18; measured on Electron 42.11 with a bare
-// window: the quit is lost from a settled promise, kept from setImmediate).
-function _quitAgain() { setImmediate(() => app.quit()); }
+// What Vex does at quit holds the quit back through ONE hold (src/main/quit-hold.js),
+// never with event.preventDefault() and app.quit() of its own: Vex quits when all of
+// it has finished, and the quit is asked for again past the one being held back
+// (Electron ignores app.quit() from inside it). Work that has not finished after
+// 30 seconds is recorded as a problem and Vex quits without it, so that it is
+// never left running with no window.
+const _quitHold = require('./main/quit-hold').createQuitHold({
+  quit: () => app.quit(),
+  onGiveUp: (names, limitMs) => {
+    const line = `Vex quit without waiting any longer for ${names.join(', ')} (not finished after ${Math.round(limitMs / 1000)} seconds)`;
+    console.error('[Quit] ' + line);
+    _crashLog.add('Vex quit before its work at quit finished', names.join(', '), 'vex');
+    if (names.includes('the downloaded update')) _updateLog.add('PROBLEM: ' + line);
+  },
+});
+app.on('will-quit', (event) => _quitHold.guard(event));
 app.on('browser-window-created', (_e, win) => {
   win.on('query-session-end', () => _exitWatch.mark('closing because Windows is logging off or shutting down'));
   win.on('session-end', () => _exitWatch.mark('closing because Windows is logging off or shutting down'));
@@ -2308,10 +2316,10 @@ let _recallQuitSaved = false;
 app.on('will-quit', (event) => {
   if (_recallQuitSaved || !(_recallWriter.dirty || _vectorWriter.dirty)) return;
   _recallQuitSaved = true;
-  event.preventDefault();
+  const done = _quitHold.hold(event, 'the page index');
   recallFlush()
     .catch(err => console.error('[Recall] could not save the page index on quit:', err && err.message))
-    .finally(_quitAgain);
+    .finally(done);
 });
 ipcMain.handle('recall:index', (_e, entry) => {
   try {
@@ -3915,10 +3923,10 @@ let _kbQuitSaved = false;
 app.on('will-quit', (event) => {
   if (_kbQuitSaved || !_kbIpc.dirty) return;
   _kbQuitSaved = true;
-  event.preventDefault();
+  const done = _quitHold.hold(event, 'the knowledge index');
   _kbIpc.flush()
     .catch(err => console.error('[Knowledge] could not save the index on quit:', err && err.message))
-    .finally(_quitAgain);
+    .finally(done);
 });
 ipcMain.handle('pagearchive:list', () => _archiveReply(async () => ({ entries: await _archive.list(), stats: await _archive.stats() })));
 ipcMain.handle('pagearchive:search', (_e, query) => _archiveReply(async () => ({ result: await _archive.search(String(query || '').slice(0, 512)), stats: await _archive.stats() })));
@@ -4241,11 +4249,11 @@ let _forgetQuitDone = false;
 app.on('will-quit', (event) => {
   if (_forgetQuitDone) return;
   _forgetQuitDone = true;
-  event.preventDefault();
+  const done = _quitHold.hold(event, 'the forget-a-site sweep and the clear at quit');
   if (Object.values(_siteRules).some(r => r && r.forget === true)) _massSignoutDeliberate('forget-site-quit');
   _siteForget.onQuit()
     .catch(err => console.error('[SiteForget] could not forget the sites on quit:', err && err.message))
-    .finally(_quitAgain);
+    .finally(done);
 });
 // Lite mode (and the other global switches in main/nav-privacy.js): one flag the request hook reads at once.
 const NavPrivacy = require('./main/nav-privacy');
@@ -8582,8 +8590,8 @@ let _localSvcQuitDone = false;
 app.on('will-quit', (event) => {
   if (_localSvcQuitDone || !_localServices.hasRunning()) return;
   _localSvcQuitDone = true;
-  event.preventDefault();
-  _localServices.stopAll().catch(err => console.error('[LocalServices] could not stop them on quit:', err && err.message)).finally(_quitAgain);
+  const done = _quitHold.hold(event, 'stopping the local services');
+  _localServices.stopAll().catch(err => console.error('[LocalServices] could not stop them on quit:', err && err.message)).finally(done);
 });
 const _webhookInspector = require('./main/webhook-inspector').createWebhookInspector({ http: require('http'), log: (m) => console.log(m) });
 ipcMain.handle('webhook:start', (_e, req) => _localSvcReply(() => _webhookInspector.start(req)));
@@ -11678,11 +11686,11 @@ app.on('will-quit', (event) => {
   _stagedQuitHandled = true;
   const why = _exitWatch.ending();
   if (why && /^closing because Windows/.test(why.why)) { _updateLog.add(`not installing ${staged.version} now: Windows is ending the session`); return; }
-  event.preventDefault();
+  const done = _quitHold.hold(event, 'the downloaded update');
   _armInstall(staged.version)
     .then(plan => { _pendingInstall = plan; _updateLog.add(`installing the downloaded ${staged.version} as Vex quits`); })
     .catch(err => { console.error('[Updates] the downloaded update was not installed at quit:', err.message); _updateLog.add('PROBLEM: the downloaded update was not installed at quit: ' + err.message); })
-    .finally(_quitAgain);
+    .finally(done);
 });
 ipcMain.handle('check-for-updates', () => _updater.check());
 // What the interface shows without being asked: a downloaded update waiting, what
