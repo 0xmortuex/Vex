@@ -1,30 +1,42 @@
-// === Launching the Game Control Center ======================================
+// === Launching Vizor =========================================================
 //
-// Game Control Center is a separate Electron app of the owner's (bypass, game
-// boost, network, overlay and gamma light). Ctrl+K "Open Game Control Center"
-// starts it from here.
+// Vizor (called Game Control Center before its v2.4.37) is a separate Electron
+// app of the owner's (bypass, game boost, network, overlay and gamma light).
+// Ctrl+K "Open Vizor" starts it from here.
+//
+// The old name stays in what is never shown, so nothing saved has to move: this
+// file's name, the gcc:* channels, the command id 'game-control-center' and the
+// saved-location file game-control-center.json.
 //
 // The renderer never names a program. It asks for "launch", and THIS module
 // finds the program, from places only the person or the installer can write:
 //
 //   1. the location chosen in Settings (checked again every time, not trusted
 //      because it was valid when it was saved),
-//   2. the Start-menu shortcut "Game Control Center.lnk" (per user, then all
-//      users), read with Electron's own shell.readShortcutLink,
+//   2. the Start-menu shortcut "Vizor.lnk" (per user, then all users), read
+//      with Electron's own shell.readShortcutLink,
 //   3. the uninstall entry's InstallLocation in the registry (per user, then
 //      per machine), read with reg.exe given an argument list, never a shell,
-//   4. C:\Program Files\Game Control Center\Game Control Center.exe.
+//   4. C:\Program Files\Vizor\Vizor.exe (Vizor installs per machine).
 //
-// Whatever it finds must be a file called exactly "Game Control Center.exe";
-// anything else is refused, wherever it came from. It is started detached,
-// with no shell and no arguments, so it keeps running if Vex closes.
+// Whatever it finds must be a file called exactly "Vizor.exe"; anything else is
+// refused, wherever it came from. It is started detached, with no shell and no
+// arguments, so it keeps running if Vex closes.
+//
+// A location saved in Settings before the rename names "Game Control
+// Center.exe". That one is never launched and never quietly replaced by what
+// the other places find: the launch stops and says where Vizor is (or usually
+// is), so the person chooses it.
 const fs = require('fs');
 const path = require('path');
 const { atomicWriteSync } = require('./file-store');
 
-const EXE_NAME = 'Game Control Center.exe';
-const LNK_NAME = 'Game Control Center.lnk';
-const PRODUCT = 'Game Control Center';
+const EXE_NAME = 'Vizor.exe';
+const LNK_NAME = 'Vizor.lnk';
+const PRODUCT = 'Vizor';
+// The program's name before the rename; only recognised, never launched.
+const LEGACY_EXE_NAME = 'Game Control Center.exe';
+// Kept from before the rename so a location chosen then is still read.
 const SAVE_FILE = 'game-control-center.json';
 
 // A path that may be launched: a string, absolute, naming the exact file.
@@ -130,10 +142,36 @@ function places({ saved, env, exists, readShortcut, readdir, execFile }) {
   ];
 }
 
+// Whether a location names the program as it was called before the rename.
+function isLegacyExe(p) {
+  return typeof p === 'string' && path.win32.basename(p).toLowerCase() === LEGACY_EXE_NAME.toLowerCase();
+}
+
+// What to say about a location saved before the rename. `found` is where the
+// other places found Vizor, or null; then the usual install location is named.
+// Each sentence has its own entry in i18n-ui.js, so a Turkish Vex says it all.
+function legacyMessage(saved, gone, found, env) {
+  const usual = path.win32.join(env.ProgramFiles || 'C:\\Program Files', PRODUCT, EXE_NAME);
+  return [
+    gone
+      ? 'The location saved in Settings (' + saved + ') no longer exists.'
+      : 'The location saved in Settings (' + saved + ') is the old Game Control Center.',
+    'Game Control Center is now called Vizor.',
+    found ? 'Vex found Vizor at ' + found + '.' : 'Vizor is usually installed at ' + usual + '.',
+    'Choose it with Browse… in Settings › Gaming and streaming, or press "Find it automatically" there',
+  ].join(' ');
+}
+
 // -> { path, source } or { path: null, looked: [labels], refused: [reasons] }.
 // A place that gives something that is not the right file is recorded and the
-// next place is tried; it is never launched.
+// next place is tried; it is never launched. A location saved before the rename
+// is the exception: -> { path: null, looked: [], refused: [], error }, so what the
+// other places find is offered, not started in its place.
 async function resolve(deps) {
+  if (isLegacyExe(deps.saved)) {
+    const found = await resolve({ ...deps, saved: '' });
+    return { path: null, looked: [], refused: [], error: legacyMessage(deps.saved, !deps.exists(deps.saved), found.path, deps.env) };
+  }
   const looked = [];
   const refused = [];
   for (const place of places(deps)) {
@@ -178,7 +216,7 @@ function register({ ipcMain, dialog, getWindow, userDataPath, spawn, execFile, s
   ipcMain.handle('gcc:launch', async () => {
     const found = await resolve(deps());
     if (!found.path) {
-      return { ok: false, error: PRODUCT + ' was not found', looked: found.looked, refused: found.refused };
+      return { ok: false, error: found.error || PRODUCT + ' was not found', looked: found.looked, refused: found.refused };
     }
     try { await launch(spawn, found.path); }
     catch (err) { return { ok: false, error: PRODUCT + ' would not start: ' + err.message, looked: [found.path], refused: [] }; }
@@ -206,7 +244,7 @@ function register({ ipcMain, dialog, getWindow, userDataPath, spawn, execFile, s
 }
 
 module.exports = {
-  EXE_NAME, LNK_NAME, SAVE_FILE, UNINSTALL_ROOTS,
-  checkExe, checkExeExists, parseMatchingKeys, parseInstallLocation,
+  EXE_NAME, LNK_NAME, LEGACY_EXE_NAME, SAVE_FILE, UNINSTALL_ROOTS,
+  checkExe, checkExeExists, isLegacyExe, legacyMessage, parseMatchingKeys, parseInstallLocation,
   readRegistryInstallDirs, places, resolve, launch, register,
 };

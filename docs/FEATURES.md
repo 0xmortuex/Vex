@@ -1069,8 +1069,8 @@ Video, audio, screen sharing, streaming services.
   - Open: Ctrl+K: "A dossier for each game"; Settings > Game mode.
 - **Patch notes for each game** (`game-patch-radar`): Give a game a patch notes page or news feed and Vex checks it in the background every 6 hours and says “New patch notes for <game>” — without you visiting the site. Nothing is watched until you add the address.
   - Open: Settings > Game mode.
-- **Open Game Control Center** (`game-control-center`): Starts your separate Game Control Center app (bypass, game boost, network, overlay and gamma light). Vex finds it by itself; if it is somewhere else, say where in Settings.
-  - Open: Ctrl+K: "Open Game Control Center"; Settings > Gaming and streaming.
+- **Open Vizor** (`game-control-center`): Starts your separate Vizor app (bypass, game boost, network, overlay and gamma light). Vex finds it by itself; if it is somewhere else, say where in Settings.
+  - Open: Ctrl+K: "Open Vizor"; Settings > Gaming and streaming.
 - **record-screen** (`record-screen`): Record a screen or a window, with its sound, to a video file — no recorder to install. Written to disk as it goes, so a long recording never fills memory.
   - Open: Ctrl+K: "Record the Screen (Start / Stop)".
 - **whiteboard** (`whiteboard`): A blank white page to sketch on with the same pen, highlighter, boxes, arrows and text as Mark Up. Save it as a picture or copy it; closing after drawing asks first.
@@ -1594,8 +1594,8 @@ Features no other browser has, built out of the parts above.
 - **Guide on a second screen** (`second-screen`): Shows a game’s guide pages in their own window for your other monitor. On an existing profile it starts off; turn it on in Settings > Guide on a second screen.
   - Open: Ctrl+K: "Guide on the second screen", "Close the second-screen window"; Settings > Guide on a second screen.
   - Default: New: starts off on an existing profile until you switch it on.
-- **Game Control Center link** (`gcc-bridge`): Reads the small file Game Control Center writes and starts Game mode and Streamer mode while it says so, then puts them back. On an existing profile it starts off; turn it on in Settings > Game Control Center link.
-  - Open: Settings > Game Control Center link.
+- **Vizor link** (`gcc-bridge`): Reads the small file Vizor writes and starts Game mode and Streamer mode while it says so, then puts them back. On an existing profile it starts off; turn it on in Settings > Vizor link.
+  - Open: Settings > Vizor link.
   - Default: New: starts off on an existing profile until you switch it on.
 - **Loadout cards** (`game-loadouts`): Cards for your builds and picks per game, flagged when Patch radar saw a newer patch. On an existing profile it starts off; turn it on in Settings > Loadout cards.
   - Open: Ctrl+K: "Loadout cards"; Settings > Loadout cards.

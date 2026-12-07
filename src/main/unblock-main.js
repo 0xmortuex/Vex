@@ -144,7 +144,7 @@ function createMethods(deps) {
     id: 'admin',
     label: 'Zapret / WinDivert',
     adminOnly: true,
-    note: 'The strongest way, but it needs administrator rights, so Vex never starts it. The Game Control Center tool can run it for you.',
+    note: 'The strongest way, but it needs administrator rights, so Vex never starts it. Vizor can run it for you.',
     async available() { return { ok: false, reason: 'Needs administrator rights' }; },
     async find() { throw new Error('Vex does not start tools that need administrator rights'); },
     async restore() { throw new Error('Vex does not start tools that need administrator rights'); },

@@ -2529,7 +2529,7 @@ ipcMain.handle('clips:list', async (_e, dir) => {
   }
 });
 
-// === Game Control Center bridge, second-screen window, PiP memory =========
+// === Vizor bridge (gcc-bridge), second-screen window, PiP memory ==========
 // (T2-068, T2-049, T2-059). The bridge file is read from ONE fixed path, never
 // one the window names (src/main/gcc-bridge.js has the contract).
 ipcMain.handle('gccbridge:read', async () => {
@@ -12264,7 +12264,7 @@ ipcMain.handle('app:focus', () => {
 // The privacy policy and terms shown inside Vex, and the agreement's "Quit Vex".
 require('./main/legal-docs').registerLegalDocs({ ipcMain, app, root: path.join(__dirname, '..') });
 
-// Ctrl+K "Open Game Control Center": the owner's separate app, found by
+// Ctrl+K "Open Vizor" (Game Control Center before its rename): the owner's separate app, found by
 // src/main/game-control-center.js (Settings choice, Start-menu shortcut,
 // uninstall entry, Program Files) and started detached. The renderer only
 // ever asks to launch; it never names a program.
@@ -12276,7 +12276,7 @@ require('./main/game-control-center').register({
   readdir: (d) => fs.readdirSync(d, { withFileTypes: true }).filter(e => e.isDirectory()).map(e => e.name),
 });
 
-// "Tell Game Control Center which tab was busy" (src/main/pcbb-link.js): off
+// "Tell Vizor which tab was busy" (src/main/pcbb-link.js): off
 // until Settings turns it on, never creates the PCBlackBox folder.
 require('./main/pcbb-link').registerPcbbLink({ ipcMain, env: process.env, log: (m) => console.warn(m) });
 

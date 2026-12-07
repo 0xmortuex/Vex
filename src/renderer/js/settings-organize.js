@@ -48,7 +48,7 @@ const SettingsOrganize = {
   // Headings (English, start of the text) that differ from their category.
   HEADING_IMPORTANCE: [
     ['text snippets', 'low'], ['unfinished forms', 'low'], ['download desk', 'mid'], ['on battery', 'mid'],
-    ['loadout cards', 'low'], ['game audio scenes', 'low'], ['game control center', 'low'], ['game mode', 'low'],
+    ['loadout cards', 'low'], ['game audio scenes', 'low'], ['vizor', 'low'], ['game mode', 'low'],
     ['discord hotkeys', 'low'], ['when a game is running', 'low'], ['held while you played', 'low'], ['bypass check', 'low'],
     ['guide on a second screen', 'low'], ['mouse cursor', 'low'], ['click effect', 'low'], ['sounds', 'low'],
     ['vex packs', 'mid'], ['route all of vex', 'high'], ['encrypted profile lock', 'high'], ['connect an ai', 'critical'], ['ai backend', 'high'],

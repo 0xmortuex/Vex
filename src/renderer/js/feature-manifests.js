@@ -465,8 +465,9 @@
       permissions: { reads: ['a game’s guide pages and loadout links'], writes: ['where the window was, in a file of Vex’s own'], sends: ['Requests for the guide pages you chose, from the second-screen window'] } },
     { id: 'game-scenes', title: 'Game audio scenes', group: 'Game audio scenes', maturity: 'new', storageKeys: ['vex.gameScenes', 'vex.gameScenes.enabled', 'vex.gameScenes.prior'],
       permissions: { reads: ['which game is running, by program name'], writes: ['Vex’s own volume while a game runs, put back after'], sends: [] } },
-    { id: 'gcc-bridge', title: 'Game Control Center link', group: 'Game Control Center link', maturity: 'new', storageKeys: ['vex.gccBridge.enabled', 'vex.gccBridge.prior'],
-      permissions: { reads: ['the one small file Game Control Center writes for Vex'], writes: ['starts Game mode and Streamer mode while it says so, then puts them back'], sends: [] } },
+    // id and storage keys are from before Game Control Center was renamed Vizor; they stay so saved settings keep working.
+    { id: 'gcc-bridge', title: 'Vizor link', group: 'Vizor link', maturity: 'new', storageKeys: ['vex.gccBridge.enabled', 'vex.gccBridge.prior'],
+      permissions: { reads: ['the one small file Vizor writes for Vex'], writes: ['starts Game mode and Streamer mode while it says so, then puts them back'], sends: [] } },
     { id: 'game-loadouts', title: 'Loadout cards', group: 'Loadout cards', maturity: 'new', storageKeys: ['vex.loadouts', 'vex.loadouts.enabled', 'vex.loadouts.seen'], commands: ['game-loadouts'],
       permissions: { reads: ['when Patch radar last saw a patch'], writes: ['your cards'], sends: [] } },
     { id: 'intent-gate', title: 'Ask before distracting sites', group: 'Ask before distracting sites', maturity: 'new', storageKeys: ['vex.intentGate', 'vex.intentGate.enabled'], jobs: ['Intent gate'],

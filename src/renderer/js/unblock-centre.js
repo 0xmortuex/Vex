@@ -271,7 +271,7 @@ const VexUnblock = {
       const li = this._el2('div', 'unblock-way' + (m.adminOnly ? ' unblock-way-admin' : ''));
       li.appendChild(this._el2('span', 'unblock-way-name', L(m.label)));
       li.appendChild(this._el2('span', 'unblock-way-note', m.adminOnly
-        ? L('Needs administrator rights, so Vex never starts it. The Game Control Center tool can run it for you.')
+        ? L('Needs administrator rights, so Vex never starts it. Vizor can run it for you.')
         : L(m.note)));
       ways.appendChild(li);
     }

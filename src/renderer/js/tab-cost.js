@@ -588,7 +588,7 @@ const TabCost = {
   },
 };
 
-// Settings › Gaming and streaming › "Tell Game Control Center which tab was
+// Settings › Gaming and streaming › "Tell Vizor which tab was
 // busy". OFF until switched on. It has its own once-a-minute timer on purpose:
 // VexJobs holds the ledger while a game runs, and a game is exactly when this
 // is wanted. One process-list read a minute, and only while the switch is on.
@@ -601,7 +601,7 @@ const TabCostLink = {
   enabled() { try { return localStorage.getItem(this.KEY) === 'on'; } catch { return false; } },
 
   async setEnabled(on) {
-    if (!window.vex || typeof window.vex.pcbbLinkSet !== 'function') throw new Error('Game Control Center link is not available in this window');
+    if (!window.vex || typeof window.vex.pcbbLinkSet !== 'function') throw new Error('Vizor link is not available in this window');
     try { localStorage.setItem(this.KEY, on ? 'on' : 'off'); } catch (err) { throw new Error('Could not save the setting: ' + err.message); }
     const st = await window.vex.pcbbLinkSet(!!on);
     this._arm();
@@ -623,7 +623,7 @@ const TabCostLink = {
     if (!this.enabled()) return;
     this._timer = setTimeout(() => {
       this._timer = null;
-      this.tick().catch(err => window.VexProblems?.note('Tab cost', 'Could not tell Game Control Center', err)).finally(() => this._arm());
+      this.tick().catch(err => window.VexProblems?.note('Tab cost', 'Could not tell Vizor', err)).finally(() => this._arm());
     }, TAB_COST_LINK_GAP_MS);
   },
 
@@ -648,7 +648,7 @@ const TabCostLink = {
     wrap.className = 'tabcost-link';
     const row = document.createElement('div');
     row.className = 'setting-toggle-row';
-    const label = 'Tell Game Control Center which tab was busy';
+    const label = 'Tell Vizor which tab was busy';
     row.innerHTML = '<span></span><label class="toggle"><input type="checkbox" aria-label="' + label + '"><span class="toggle-slider"></span></label>';
     row.querySelector('span').textContent = label;
     const box = row.querySelector('input');
@@ -656,11 +656,11 @@ const TabCostLink = {
     const info = document.createElement('p');
     info.className = 'muted';
     info.id = 'tabcost-link-info';
-    info.textContent = 'Off by default. When on, Vex writes one short line a minute to the PC Black Box folder that Game Control Center keeps '
+    info.textContent = 'Off by default. When on, Vex writes one short line a minute to the PC Black Box folder that Vizor keeps '
       + '(%LOCALAPPDATA%\\PCBlackBox), naming the site whose tab used the most processor time, and only while a game is running or one site stands out. '
-      + 'Game Control Center can then say "a browser tab on example.com was using about 30% of a core" next to a lag spike. '
+      + 'Vizor can then say "a browser tab on example.com was using about 30% of a core" next to a lag spike. '
       + 'The file is local and readable by any program on this PC; Vex never creates the folder, and private and Tor tabs only ever count as one anonymous total. '
-      + 'Vex cannot see Game Control Center’s own Black Box switch: to stop it from that side, delete the folder.';
+      + 'Vex cannot see Vizor’s own Black Box switch: to stop it from that side, delete the folder.';
     box.setAttribute('aria-describedby', info.id);
     const status = document.createElement('p');
     status.className = 'muted';
@@ -669,11 +669,11 @@ const TabCostLink = {
       const st = await window.vex.pcbbLinkState();
       status.textContent = !box.checked ? '' : st.folderFound
         ? 'The Black Box folder was found, so lines will be written.'
-        : 'The Black Box folder was not found (Game Control Center creates it), so nothing is written yet.';
+        : 'The Black Box folder was not found (Vizor creates it), so nothing is written yet.';
     };
     box.addEventListener('change', async () => {
       try { await this.setEnabled(box.checked); await paint(); }
-      catch (err) { box.checked = !box.checked; window.showToast?.('Game Control Center link: ' + ((err && err.message) || err), 'error'); }
+      catch (err) { box.checked = !box.checked; window.showToast?.('Vizor link: ' + ((err && err.message) || err), 'error'); }
     });
     wrap.append(row, info, status);
     host.appendChild(wrap);

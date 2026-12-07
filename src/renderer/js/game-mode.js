@@ -343,32 +343,33 @@ GameMode.onGameEnd = function () {
   return r;
 };
 
-// ---- Game Control Center (the owner's separate app) -------------------------
+// ---- Vizor (the owner's separate app, called Game Control Center before) ----
 // Main finds and starts it (src/main/game-control-center.js); this only asks.
+// The gcc* names below are from before the rename and are never shown.
 GameMode._t = function (s) {
   try { return (typeof VexI18nUI !== 'undefined' && VexI18nUI.lookup(s)) || s; } catch { return s; }
 };
 
 GameMode.openControlCenter = async function () {
   const b = window.vex;
-  if (!b || typeof b.gccLaunch !== 'function') throw new Error('Game Control Center cannot be started from this window');
+  if (!b || typeof b.gccLaunch !== 'function') throw new Error('Vizor cannot be started from this window');
   const r = await b.gccLaunch();
-  if (r.ok) { window.showToast?.(this._t('Opened Game Control Center'), 'success'); return r; }
+  if (r.ok) { window.showToast?.(this._t('Opened Vizor'), 'success'); return r; }
   const where = (r.looked || []).join('; ');
   const why = (r.refused && r.refused.length) ? ' ' + r.refused.join('; ') + '.' : '';
   window.showToast?.(r.error + (where ? '. Looked in: ' + where + '.' : '.') + why, 'error', 15000, {
-    action: { label: this._t('Choose location…'), title: 'Pick Game Control Center.exe', run: () => this.chooseControlCenter(true) },
+    action: { label: this._t('Choose location…'), title: 'Pick Vizor.exe', run: () => this.chooseControlCenter(true) },
   });
   return r;
 };
 
 GameMode.chooseControlCenter = async function (thenLaunch) {
   const b = window.vex;
-  if (!b || typeof b.gccPick !== 'function') throw new Error('Game Control Center cannot be set from this window');
+  if (!b || typeof b.gccPick !== 'function') throw new Error('Vizor cannot be set from this window');
   const r = await b.gccPick();
   if (r.cancelled) return r;
   if (!r.ok) { window.showToast?.(r.error, 'error', 8000); return r; }
-  window.showToast?.(this._t('Game Control Center location saved'), 'success');
+  window.showToast?.(this._t('Vizor location saved'), 'success');
   if (thenLaunch) await this.openControlCenter();
   return r;
 };
@@ -400,13 +401,13 @@ GameMode.renderGamingSettings = function (host) {
     host.appendChild(row);
   }
   if (typeof SleepConsent !== 'undefined') SleepConsent.renderSettingsState(host);
-  // Where Game Control Center is. Normally found by itself (Start menu,
+  // Where Vizor is. Normally found by itself (Start menu,
   // installed programs, Program Files); this is for when it is somewhere else.
   if (window.vex && typeof window.vex.gccGet === 'function') {
     const row = document.createElement('div');
     row.className = 'setting-toggle-row';
     row.innerHTML = '<span></span><span class="gcc-where" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="gcc-path muted"></span><button class="gcc-browse" type="button">Browse…</button><button class="gcc-auto" type="button">Find it automatically</button></span>';
-    row.querySelector(':scope > span').textContent = GameMode._t('Game Control Center location');
+    row.querySelector(':scope > span').textContent = GameMode._t('Vizor location');
     const pathEl = row.querySelector('.gcc-path');
     const autoBtn = row.querySelector('.gcc-auto');
     row.querySelector('.gcc-browse').textContent = GameMode._t('Browse…');
@@ -417,16 +418,16 @@ GameMode.renderGamingSettings = function (host) {
       autoBtn.hidden = !r.path;
     };
     // A refusal from main is said; a button that fails silently looks broken.
-    const failed = (err) => window.showToast?.('Game Control Center location: ' + ((err && err.message) || err), 'error');
+    const failed = (err) => window.showToast?.('Vizor location: ' + ((err && err.message) || err), 'error');
     row.querySelector('.gcc-browse').addEventListener('click', () => { GameMode.chooseControlCenter(false).then(paint).catch(failed); });
     autoBtn.addEventListener('click', async () => {
       try { await window.vex.gccClear(); await paint(); } catch (err) { failed(err); }
     });
     host.appendChild(row);
-    paint().catch(err => window.showToast?.('Could not read the Game Control Center location: ' + err.message, 'error'));
+    paint().catch(err => window.showToast?.('Could not read the Vizor location: ' + err.message, 'error'));
   }
-  // Whether Vex tells Game Control Center which tab was busy (off by default).
-  if (typeof TabCostLink !== 'undefined') TabCostLink.renderSettings(host).catch(err => window.VexProblems?.note('Settings', 'Could not show the Game Control Center link', err));
+  // Whether Vex tells Vizor which tab was busy (off by default).
+  if (typeof TabCostLink !== 'undefined') TabCostLink.renderSettings(host).catch(err => window.VexProblems?.note('Settings', 'Could not show the Vizor link', err));
   // How long a model stays loaded after the AI answers — games or not.
   if (typeof Ollama !== 'undefined' && Ollama.setKeepAlive) {
     const row = document.createElement('div');

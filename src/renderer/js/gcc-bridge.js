@@ -1,6 +1,7 @@
-// === Vex follows Game Control Center =========================================
+// === Vex follows Vizor =======================================================
 //
-// T2-068. Game Control Center (GCC) writes one small JSON file; this reads it
+// T2-068. Vizor (called Game Control Center, GCC, before its v2.4.37) writes one
+// small JSON file; this reads it
 // (through the main process, from one fixed path) and lets Vex follow:
 //
 //   a game GCC says is running -> Game mode starts for it, exactly as if Vex's
@@ -18,6 +19,8 @@
 // It polls every few seconds with a self-rescheduling timer rather than
 // VexJobs, because VexJobs holds every job while a game runs, and the moment
 // that matters most here is the game ending. One read of a file under 64 KB.
+// The gcc names (VexGccBridge, the vex.gccBridge.* keys, the feature id
+// 'gcc-bridge') are from before the rename; they stay so saved settings keep working.
 const VexGccBridge = {
   ON_KEY: 'vex.gccBridge.enabled',
   PRIOR_KEY: 'vex.gccBridge.prior',
@@ -58,12 +61,12 @@ const VexGccBridge = {
   async tick() {
     if (!this.enabled()) return null;
     const b = window.vex;
-    if (!b || typeof b.gccBridgeRead !== 'function') throw new Error('The Game Control Center bridge is not available here');
+    if (!b || typeof b.gccBridgeRead !== 'function') throw new Error('The Vizor bridge is not available here');
     let st;
     try { st = await b.gccBridgeRead(); }
     catch (err) {
       this._last = { error: err.message };
-      if (err.message !== this._lastError) { this._lastError = err.message; window.VexProblems?.note('Game Control Center', 'Its file could not be read: ' + err.message, err); }
+      if (err.message !== this._lastError) { this._lastError = err.message; window.VexProblems?.note('Vizor', 'Its file could not be read: ' + err.message, err); }
       return null;
     }
     this._lastError = '';
@@ -89,7 +92,7 @@ const VexGccBridge = {
       GameSession.onState({ game: true, app: game.exe || game.name, listed: true, id: '' });
       if (GameSession.active) {
         this._started = true;
-        this._ledger('Started Game mode for ' + game.name, 'Game Control Center said ' + game.name + ' is running.', { kind: 'gcc-game-undo' });
+        this._ledger('Started Game mode for ' + game.name, 'Vizor said ' + game.name + ' is running.', { kind: 'gcc-game-undo' });
       }
       if (typeof FocusProfiles !== 'undefined' && typeof FocusProfiles.setExternalGame === 'function') FocusProfiles.setExternalGame(true, game.exe || game.name);
     } else if (this._tellingFor) {
@@ -98,7 +101,7 @@ const VexGccBridge = {
       if (this._started) {
         this._started = false;
         GameSession.onState({ game: false });
-        this._ledger('Ended Game mode', 'Game Control Center said the game stopped.');
+        this._ledger('Ended Game mode', 'Vizor said the game stopped.');
       }
     }
   },
@@ -109,7 +112,7 @@ const VexGccBridge = {
     if (want && !saved && GameMode.mode() !== 'on') {
       VexLifeKit.write(this.PRIOR_KEY, { streamer: GameMode.mode() });
       GameMode.setMode('on');
-      this._ledger('Turned Streamer mode on', 'Game Control Center said your screen is being shared.', { kind: 'gcc-streamer-undo' });
+      this._ledger('Turned Streamer mode on', 'Vizor said your screen is being shared.', { kind: 'gcc-streamer-undo' });
     } else if (!want && saved) {
       this._restoreStreamer(saved);
     }
@@ -141,7 +144,7 @@ const VexGccBridge = {
     if (this._timer || !this.enabled()) return;
     const loop = async () => {
       try { await this.tick(); }
-      catch (err) { window.VexProblems?.note('Game Control Center', 'The bridge stopped working', err); }
+      catch (err) { window.VexProblems?.note('Vizor', 'The bridge stopped working', err); }
       if (this.enabled()) this._timer = setTimeout(loop, this.EVERY_MS); else this._timer = null;
     };
     this._timer = setTimeout(loop, 0);
@@ -150,7 +153,7 @@ const VexGccBridge = {
 
   // ---- Settings --------------------------------------------------------------------------
   group(el) {
-    el.appendChild(VexSettingsGroups.note('Lets Vex follow Game Control Center through one small file it writes (docs/gcc-bridge.md): Game mode starts when it says a game runs, Streamer mode follows its screen sharing, and its clips folder shows in the clips inbox. Vex only reads that file; it never writes to Game Control Center.'));
+    el.appendChild(VexSettingsGroups.note('Lets Vex follow Vizor through one small file it writes (docs/gcc-bridge.md): Game mode starts when it says a game runs, Streamer mode follows its screen sharing, and its clips folder shows in the clips inbox. Vex only reads that file; it never writes to Vizor.'));
     const line = document.createElement('div');
     line.className = 'vex-platform-note';
     const snap = this.snapshot();
@@ -172,8 +175,8 @@ if (typeof window !== 'undefined') {
   if (typeof VexSettingsGroups !== 'undefined') {
     VexSettingsGroups.register({
       id: 'gcc-bridge',
-      title: 'Game Control Center link',
-      keywords: 'game control center gcc bridge profile streamer clips link',
+      title: 'Vizor link',
+      keywords: 'vizor game control center gcc bridge profile streamer clips link',
       before: 'about',
       build: (el) => VexGccBridge.group(el),
     });
@@ -181,7 +184,7 @@ if (typeof window !== 'undefined') {
   if (typeof VexLifeKit !== 'undefined' && typeof document !== 'undefined') {
     // A crash in the middle of a stream left Streamer mode on: put it back first.
     try { if (!VexGccBridge.enabled()) VexGccBridge.release('start-up'); else VexGccBridge.start(); }
-    catch (err) { window.VexProblems?.note('Game Control Center', 'Could not set up the link', err); }
+    catch (err) { window.VexProblems?.note('Vizor', 'Could not set up the link', err); }
   }
 }
 if (typeof module !== 'undefined' && module.exports) module.exports = { VexGccBridge };

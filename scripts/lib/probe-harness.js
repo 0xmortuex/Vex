@@ -9,7 +9,8 @@
 //   * the app starts from source or an explicit exe, never from dist\win-unpacked
 //     (the owner runs that copy), with VEX_NO_OS_SCHEDULE=1 forced on, and with
 //     a --user-data-dir that is a fresh folder under the OS temp directory
-//     (never %APPDATA%\vex or %APPDATA%\game-control-center);
+//     (never %APPDATA%\vex, %APPDATA%\vizor or %APPDATA%\game-control-center,
+//     Vizor's folder from before its rename);
 //   * every started PID is written to <tmp>/vex-probe-pids.log;
 //   * stopping goes through stopOwned(): the live ExecutablePath and
 //     CommandLine of the PID must still be the ones this harness started
@@ -38,7 +39,7 @@ const isInside = (child, parent) => { const c = norm(child), p = norm(parent); r
 function forbiddenProfileRoots(env = process.env) {
   const out = [];
   const appData = env.APPDATA || (env.USERPROFILE ? path.join(env.USERPROFILE, 'AppData', 'Roaming') : '');
-  if (appData) out.push(path.join(appData, 'vex'), path.join(appData, 'game-control-center'));
+  if (appData) out.push(path.join(appData, 'vex'), path.join(appData, 'vizor'), path.join(appData, 'game-control-center'));
   const local = env.LOCALAPPDATA || '';
   if (local) out.push(path.join(local, 'vex'), path.join(local, 'Programs', 'Vex'));
   return out;

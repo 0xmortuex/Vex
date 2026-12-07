@@ -124,8 +124,9 @@ describe('Game Control Center file', () => {
     const r = gcc.read('p', { now, fsImpl: { statSync: () => ({ isFile: () => true, size: 10 }), readFileSync: () => JSON.stringify(good) } });
     expect(r.present).toBe(true);
   });
-  it('the path is fixed under the app data folder', () => {
-    expect(gcc.bridgePath('C:\\Users\\me\\AppData\\Roaming').replace(/\\/g, '/')).toMatch(/game-control-center\/vex-bridge\.json$/);
+  it('the path is fixed under the app data folder, in Vizor\u2019s folder (not the one from before the rename)', () => {
+    expect(gcc.bridgePath('C:\\Users\\me\\AppData\\Roaming').replace(/\\/g, '/')).toMatch(/Roaming\/vizor\/vex-bridge\.json$/);
+    expect(gcc.bridgePath('C:\\Users\\me\\AppData\\Roaming')).not.toMatch(/game-control-center/);
     expect(() => gcc.bridgePath('')).toThrow();
   });
 });

@@ -16,6 +16,7 @@ describe('profile and exe guards', () => {
     const env = { APPDATA: path.join(os.tmpdir(), 'fakeRoaming') };
     expect(() => H.assertTempProfile(path.join(env.APPDATA, 'vex'), env)).toThrow(/real profile/);
     expect(() => H.assertTempProfile(path.join(env.APPDATA, 'game-control-center', 'x'), env)).toThrow(/real profile/);
+    expect(() => H.assertTempProfile(path.join(env.APPDATA, 'vizor', 'x'), env)).toThrow(/real profile/);
     expect(() => H.assertTempProfile('')).toThrow();
   });
   it('refuses the owner\'s dist\\win-unpacked copy', () => {

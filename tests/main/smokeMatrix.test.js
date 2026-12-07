@@ -47,7 +47,7 @@ describe('choosing what to run', () => {
     expect(M.planItem(item({})).skip).toMatch(/manual/);
   });
   it('holds back destructive or outward-reaching commands unless --allow names them', () => {
-    for (const name of ['Clear browsing data', 'Quit Vex', 'Sign out', 'Back up everything', 'Take a screenshot', 'Launch Game Control Center', 'Install an extension']) {
+    for (const name of ['Clear browsing data', 'Quit Vex', 'Sign out', 'Back up everything', 'Take a screenshot', 'Launch Vizor', 'Install an extension']) {
       expect(M.planItem(item({ cmd: 'c', name })).skip, name).toMatch(/held back/);
     }
     expect(M.planItem(item({ cmd: 'c', name: 'Clear browsing data' }), { allow: /^Clear/i })).toEqual({ kind: 'command', cmd: 'c' });

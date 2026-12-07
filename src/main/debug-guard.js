@@ -48,7 +48,7 @@ const isInside = (child, parent) => { const c = norm(child), p = norm(parent); r
 function realRoots(env = process.env) {
   const out = [];
   const appData = env.APPDATA || (env.USERPROFILE ? nodePath.join(env.USERPROFILE, 'AppData', 'Roaming') : '');
-  if (appData) out.push(nodePath.join(appData, 'vex'), nodePath.join(appData, 'Vex'), nodePath.join(appData, 'game-control-center'));
+  if (appData) out.push(nodePath.join(appData, 'vex'), nodePath.join(appData, 'Vex'), nodePath.join(appData, 'vizor'), nodePath.join(appData, 'game-control-center'));
   const local = env.LOCALAPPDATA || '';
   if (local) out.push(nodePath.join(local, 'vex'), nodePath.join(local, 'Programs', 'Vex'));
   return out;
