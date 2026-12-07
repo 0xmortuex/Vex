@@ -1,12 +1,16 @@
 # Changelog
 
-## v58.18.6 (2026-11-19) — An update installs when Vex closes for it, and a put-off update installs at the next close
+## v58.23.4 (2026-12-07) — An update installs when Vex closes for it, and the Vizor link works again
 
 Two fixes to how Vex quits, both found through updates. Sometimes you pressed Update now, Vex closed, and nothing came back: Vex was still running with no window and the installer had never started. And an update that was downloaded but not installed was meant to install the next time you closed Vex, and did not.
 
 ### Fixed
 - **Vex closed for an update and never came back.** Found on the owner's PC: Update now was pressed, the window closed, and the new version never opened. Vex was still in Task Manager, and the update log stopped at "installing" with no "installer started" after it. Vex does some work as it quits and then asks to quit again. When that work had nothing to do, it asked too early, the request was lost, and Vex stayed running with no window. It happened only some of the time, and pressing Update now again usually worked. Vex now asks at a moment when the request is always heard. A copy that still has the fault can be helped by hand: end Vex in Task Manager, open it and press Update now again. Try: When the update cover appears, press Update now. Vex closes and opens again as the new version.
 - **A downloaded update that was put off did not install when Vex closed.** An update that was downloaded but not installed, because Vex was closed some other way or the install above never started, is installed the next time you close Vex. It was not. Of the several things Vex does as it quits, the first to finish let Vex quit while the others, the update among them, were still working. Saving the page index and stopping local services could be cut short the same way. Vex now quits when all of it has finished. If something has still not finished after 30 seconds, Vex quits without it, so that it is never left running with no window, and records what it stopped waiting for with the crashes it keeps (and in the update log when it was the update). Try: With an update downloaded and not installed, close Vex with the X. It installs the update and opens again as the new version.
+- **A crafted .tar archive could hide a file from Vex's checks.** Vex checks a downloaded .tar or .tgz before it unpacks it. A flaw in the tar library it uses (GHSA-p96f-8xj2-g85p) let a specially built archive hide an entry from those checks and empty a file in the folder it unpacked to. Vex now uses tar 8, which fixes it. Nothing changes in how unpacking looks.
+
+### Changed
+- **Game Control Center is now called Vizor, and the link to it works again.** Vizor 2.4.37 and newer keep their files in a new folder, so the Vizor link could no longer see what you were playing. Vex now reads Vizor's new folder and opens Vizor.exe, and every place that said Game Control Center (Ctrl+K, Settings, the clips inbox, notes) says Vizor. Your saved link settings carry over. Vizor 2.4.40 or newer is needed, with "Tell Vex what I'm playing" switched on in Vizor's Settings › Vex link. Try: Settings › Vizor link, switch it on, then start a game with Vizor running. (feature: gcc-bridge)
 
 ## v58.7.3 (2026-11-18) — Discord is a plain web page in Vex, and Claude in Chrome connects
 
