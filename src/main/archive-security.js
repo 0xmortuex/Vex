@@ -30,28 +30,18 @@ function validateZip(zip, limits = LIMITS) {
 async function extractTar(file, destination, limits = LIMITS, { motw = null } = {}) {
   const tar = require('tar'); let count = 0, total = 0; const names = new Set(), paths = [], fileNames = [];
   const compressed = (await fs.promises.stat(file)).size;
-  await new Promise((resolve, reject) => {
-    const input = fs.createReadStream(file);
-    const parser = new tar.Parser({ strict: true, maxDecompressionRatio: limits.ratio, maxMetaEntrySize: 64 * 1024 });
-    const finish = error => { clearTimeout(timer); input.destroy(); if (error) reject(error); else resolve(); };
-    const timer = setTimeout(() => parser.abort(new Error('Archive validation timed out')), 30000);
-    input.on('error', error => parser.abort(error));
-    parser.on('error', finish);
-    parser.on('end', () => finish());
-    parser.on('entry', entry => {
-    try {
-      const name = safeEntry(entry.path).toLowerCase().replace(/\/$/, '');
-      if (names.has(name)) throw new Error('Duplicate archive path');
-      names.add(name);
-      paths.push(entry.path);
-      if (entry.type === 'File') fileNames.push(entry.path);
-      if (!['File', 'Directory'].includes(entry.type)) throw new Error('Archive links/devices are forbidden');
-      if (++count > limits.entries || entry.size > limits.entry || (total += entry.size) > limits.expanded || total / Math.max(1, compressed) > limits.ratio) throw new Error('Archive expansion limit exceeded');
-      entry.resume();
-    } catch (error) { parser.abort(error); }
-    });
-    input.pipe(parser);
-  });
+  // tar 8: list() reads the whole archive and awaits onEntry for each entry; a throw in onEntry stops it.
+  const deadline = Date.now() + 30000;
+  await tar.list({ file, strict: true, maxDecompressionRatio: limits.ratio, maxMetaEntrySize: 64 * 1024, onEntry: entry => {
+    if (Date.now() > deadline) throw new Error('Archive validation timed out');
+    const name = safeEntry(entry.path).toLowerCase().replace(/\/$/, '');
+    if (names.has(name)) throw new Error('Duplicate archive path');
+    names.add(name);
+    paths.push(entry.path);
+    if (entry.type === 'File') fileNames.push(entry.path);
+    if (!['File', 'Directory'].includes(entry.type)) throw new Error('Archive links/devices are forbidden');
+    if (++count > limits.entries || entry.size > limits.entry || (total += entry.size) > limits.expanded || total / Math.max(1, compressed) > limits.ratio) throw new Error('Archive expansion limit exceeded');
+  } });
   // Refuse pre-existing links in extraction paths, including directory junctions.
   const checked = new Set();
   for (const name of paths) {
@@ -67,7 +57,7 @@ async function extractTar(file, destination, limits = LIMITS, { motw = null } = 
     }
   }
   await fs.promises.mkdir(destination, { recursive: true });
-  await tar.x({ file, cwd: path.resolve(destination), strict: true, preservePaths: false, noChmod: true, maxDecompressionRatio: limits.ratio });
+  await tar.extract({ file, cwd: path.resolve(destination), strict: true, preservePaths: false, maxDecompressionRatio: limits.ratio });
   const result = { files: fileNames.length, motw: null };
   if (motw) result.motw = motw.propagate(file, fileNames.map(n => path.resolve(destination, n)));
   return result;

@@ -67,7 +67,7 @@
     "mailparser": "^3.9.28",
     "pdf-lib": "1.17.1",
     "qrcode": "^1.5.4",
-    "tar": "^7.5.22"
+    "tar": "^8.1.4"
   },
   "build": {
     "appId": "com.vex.browser",
