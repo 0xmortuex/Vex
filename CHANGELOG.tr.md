@@ -2,7 +2,7 @@
 
 Bu dosya CHANGELOG.md’nin Türkçesidir. Vex Türkçe olduğunda “Yenilikler” kartı ve pencereleri bu metinleri gösterir; bir sürümün Türkçesi burada yoksa İngilizcesi gösterilir. Başlık biçimi İngilizce dosyayla aynıdır (`## v<sürüm> (tarih) — Başlık`), `(feature: kimlik)` etiketleri olduğu gibi kalır.
 
-## v58.19.6 (2026-12-07) — Vex güncelleme için kapandığında güncelleme kuruluyor ve Vizor bağlantısı yeniden çalışıyor
+## v58.23.4 (2026-12-07) — Vex güncelleme için kapandığında güncelleme kuruluyor ve Vizor bağlantısı yeniden çalışıyor
 
 Vex’in kapanışıyla ilgili iki düzeltme; ikisi de güncellemeler sırasında bulundu. Bazen Şimdi güncelle’ye basıyordunuz, Vex kapanıyor ve geri gelmiyordu: Vex penceresiz olarak çalışmayı sürdürüyordu ve kurulum programı hiç başlamamıştı. Ayrıca indirilmiş ama kurulmamış bir güncellemenin Vex’i bir sonraki kapatışınızda kurulması gerekiyordu; kurulmuyordu.
 
