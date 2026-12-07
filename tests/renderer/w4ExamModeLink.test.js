@@ -13,6 +13,10 @@ const exam = (o = {}) => ({ id: 'x1', title: 'Physics midterm', course: 'Physics
 const answer = (id = 'x1', now = T0 + 5000) => M.linkAnswer(id, now);
 
 beforeEach(() => {
+  // The dates are fixed (T0 is 1 Dec 2026), and active() reads the clock: freeze it at T0, or the
+  // tests break once the exam is in the past (they did after 3 Dec 2026).
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(T0);
   localStorage.clear();
   document.body.innerHTML = '';
   suggested = [];
