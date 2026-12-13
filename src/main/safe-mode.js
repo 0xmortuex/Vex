@@ -134,9 +134,12 @@ function createBootGuard({ dir, fs, argv = [], version = '0.0.0', backupFirstSta
   }
 
   // Called when the interface is really up. Until this, the launch counts as
-  // crashed.
+  // crashed. Every window that comes up calls it again; the first time of this launch is kept (begin() wrote
+  // 'starting', so 'started' already means this launch), or "the launch of …" would name the last window's time.
   function started() {
-    return write({ phase: 'started', fails: 0, version, at: now(), current: '', featureFails: {}, stops: true });
+    const cur = read();
+    const at = cur.phase === 'started' && cur.at ? cur.at : now();
+    return write({ phase: 'started', fails: 0, version, at, current: '', featureFails: {}, stops: true });
   }
 
   // Called as the process exits by any normal way (a quit, app.exit for a restart). A crash never gets here.

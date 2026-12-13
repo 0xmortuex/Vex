@@ -146,6 +146,13 @@ describe('a launch that ended without closing', () => {
     expect(next).toMatchObject({ crashed: false, safeMode: false, fails: 0 });
   });
 
+  it('names when the launch started, not when its last window came up (every window calls started())', () => {
+    const g = guard(); g.begin(); g.started();
+    const startedAt = clock;
+    g.started(); g.started();
+    expect(guard().begin().endedUnexpectedly.startedAt).toBe(startedAt);
+  });
+
   it('a launch that stopped normally is not one', () => {
     const g = guard(); g.begin(); g.started(); expect(g.stopped()).toBe(true);
     expect(guard().begin().endedUnexpectedly).toBeNull();
