@@ -28,7 +28,14 @@ const { app, BrowserWindow, session, ipcMain, protocol, globalShortcut, Menu, ne
 // higher robustness levels the software-only path lacked. Falls back to
 // software automatically where the hardware path isn't available, so it can't
 // regress machines that lack it.
-app.commandLine.appendSwitch('enable-features', 'PrintPreview,HardwareSecureDecryption');
+//
+// PrefetchUseContentRefactor:start_spare_renderer/false: a page's speculation-rules prefetch made Chromium warm
+// a spare renderer, and Chromium hands a spare to the next new process, an extension's service worker included,
+// without asking Electron whether it suits it. It does not (an extension needs an extension process), so
+// Chromium's final check stopped the whole app: "Unsuitable process reused for site", killed_process_origin_lock
+// { no-site-info } (four dumps, 2026-11 to 12; reproduced 2026-12-13 with a prefetching page and Violentmonkey).
+// The feature is on by default; this only turns its spare off. Vex already turns the other spare off below.
+app.commandLine.appendSwitch('enable-features', 'PrintPreview,HardwareSecureDecryption,PrefetchUseContentRefactor:start_spare_renderer/false');
 app.commandLine.appendSwitch('enable-print-preview');
 
 // Let AudioContexts start without a user gesture. Required for Master Volume's
