@@ -1544,6 +1544,16 @@ const _diag = { startedAt: Date.now(), marks: {}, events: [], extensionTimes: []
 const _crashLog = require('./main/crash-log').createCrashLog({ dir: userDataPath, fs, version: app.getVersion(), log: (m) => console.log(m) });
 const _CRASH_KINDS = new Set(['page crashed', 'page hung', 'helper process gone']);
 if (_boot.crashed) _crashLog.add('Vex did not finish starting', _boot.fails + ' launch' + (_boot.fails === 1 ? '' : 'es') + ' in a row');
+// The last launch started and then ended without closing: its main process crashed (Chromium writes no line anywhere
+// else for that) or it was ended from outside. The crash dumps written during that launch are named, never read.
+if (_boot.endedUnexpectedly) {
+  const since = _boot.endedUnexpectedly.startedAt;
+  const dumps = _crashDumps.list({ dir: _crashDumpDir, fs }).files.filter(f => f.at >= since).map(f => f.name);
+  _crashLog.add('Vex closed unexpectedly', 'the launch of ' + new Date(since).toISOString() + ' (' + (_boot.endedUnexpectedly.version || 'unknown version') + ') ended without closing; '
+    + (dumps.length ? 'crash dumps from it: ' + dumps.join(', ') : 'no crash dump from it, so it was most likely ended from outside (Task Manager, a shutdown, a power cut)'), 'vex');
+}
+// Any normal end (a quit, app.exit for a restart or an update) marks the launch stopped; a crash never runs this.
+process.on('exit', () => _bootGuard.stopped());
 function _diagMark(name) { if (!(name in _diag.marks)) _diag.marks[name] = Math.round(process.uptime() * 1000); }
 function _diagEvent(kind, detail, scope) {
   _diag.events.push({ at: Date.now(), kind, detail: String(detail || '').slice(0, 300) });

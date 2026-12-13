@@ -12,6 +12,9 @@
 //   one still marked "starting" knows it crashed on the way; after two of
 //   those in a row, Vex starts in SAFE MODE — no extensions, no panels, no
 //   session restore — and says so, instead of failing a third time.
+//   Every normal exit writes "stopped" (stopped()), so a launch that finds the
+//   previous one still "started" knows it ended without closing: a crash of
+//   the main process, or an end from outside (endedUnexpectedly).
 //
 //   The backup at the first start of a new version. The first launch of a
 //   new version asks `backupFirstStart` (update-backups.js, saveAtFirstStart)
@@ -46,7 +49,7 @@ function createBootGuard({ dir, fs, argv = [], version = '0.0.0', backupFirstSta
   function read() {
     try {
       const raw = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
-      if (raw && typeof raw === 'object') return { phase: String(raw.phase || 'started'), fails: Number(raw.fails) || 0, version: String(raw.version || ''), at: Number(raw.at) || 0, from: String(raw.from || ''), current: FEATURE_ID.test(String(raw.current || '')) ? String(raw.current) : '', featureFails: cleanFails(raw.featureFails) };
+      if (raw && typeof raw === 'object') return { phase: String(raw.phase || 'started'), fails: Number(raw.fails) || 0, version: String(raw.version || ''), at: Number(raw.at) || 0, from: String(raw.from || ''), current: FEATURE_ID.test(String(raw.current || '')) ? String(raw.current) : '', featureFails: cleanFails(raw.featureFails), stops: raw.stops === true };
     } catch { /* first run, or unreadable: treat as a clean start */ }
     return { phase: 'started', fails: 0, version: '', at: 0, from: '', current: '', featureFails: {} };
   }
@@ -92,7 +95,12 @@ function createBootGuard({ dir, fs, argv = [], version = '0.0.0', backupFirstSta
     const updateBackup = (upgraded || !prev.version) ? backUp(prev) : null;
     if (crashed) note(`[SafeMode] the previous launch did not finish starting (${fails} in a row)`);
     if (safeMode) note('[SafeMode] starting in safe mode: no extensions' + (asked ? ' (asked for with --safe-mode)' : ''));
-    return { safeMode, fails, crashed, asked, disabledFeatures, upgradedFrom: upgraded ? prev.version : null, brokenSinceUpdateFrom: fails >= FAILS_BEFORE_SAFE && from ? from : null, updateBackup };
+    // A launch that finished starting and never reached stopped() ended without closing: the main process crashed,
+    // or it was ended from outside (Task Manager, a power cut). Only a state written by a version that records the
+    // stop (`stops`) counts, so the first launch after an update from an older version is not called one.
+    const endedUnexpectedly = prev.phase === 'started' && prev.stops === true ? { startedAt: prev.at, version: prev.version } : null;
+    if (endedUnexpectedly) note('[SafeMode] the previous launch ended without closing');
+    return { safeMode, fails, crashed, asked, disabledFeatures, upgradedFrom: upgraded ? prev.version : null, brokenSinceUpdateFrom: fails >= FAILS_BEFORE_SAFE && from ? from : null, updateBackup, endedUnexpectedly };
   }
 
   // The interface reports the feature it is about to start and, when it has
@@ -128,10 +136,17 @@ function createBootGuard({ dir, fs, argv = [], version = '0.0.0', backupFirstSta
   // Called when the interface is really up. Until this, the launch counts as
   // crashed.
   function started() {
-    return write({ phase: 'started', fails: 0, version, at: now(), current: '', featureFails: {} });
+    return write({ phase: 'started', fails: 0, version, at: now(), current: '', featureFails: {}, stops: true });
   }
 
-  return { begin, started, featureStarting, featureStarted, stateFile };
+  // Called as the process exits by any normal way (a quit, app.exit for a restart). A crash never gets here.
+  function stopped() {
+    const cur = read();
+    if (cur.phase !== 'started') return false;      // still starting: the next begin() must see that
+    return write({ ...cur, phase: 'stopped' });
+  }
+
+  return { begin, started, stopped, featureStarting, featureStarted, stateFile };
 }
 
 module.exports = { createBootGuard, STATE, FAILS_BEFORE_SAFE, FEATURE_FAILS_BEFORE_OFF, FEATURE_ID };

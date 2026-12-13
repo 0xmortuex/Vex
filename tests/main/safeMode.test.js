@@ -134,3 +134,40 @@ describe('an update that will not start', () => {
     expect(guard({ version: '2.32.37' }).begin().brokenSinceUpdateFrom).toBeNull();
   });
 });
+
+// A launch that started and then died (the main process crashed, or it was ended from outside) left no line anywhere:
+// Health showed nothing for "Vex closed by itself" (2026-11-28). The next launch says so, from the boot state.
+describe('a launch that ended without closing', () => {
+  it('is reported by the next launch, with when it started and its version', () => {
+    const g = guard(); g.begin(); g.started();
+    const startedAt = clock;
+    const next = guard().begin();
+    expect(next.endedUnexpectedly).toEqual({ startedAt, version: '2.31.90' });
+    expect(next).toMatchObject({ crashed: false, safeMode: false, fails: 0 });
+  });
+
+  it('a launch that stopped normally is not one', () => {
+    const g = guard(); g.begin(); g.started(); expect(g.stopped()).toBe(true);
+    expect(guard().begin().endedUnexpectedly).toBeNull();
+  });
+
+  it('stopped() before the launch finished starting changes nothing: that is still a launch that did not start', () => {
+    const g = guard(); g.begin(); expect(g.stopped()).toBe(false);
+    expect(guard().begin()).toMatchObject({ crashed: true, endedUnexpectedly: null });
+  });
+
+  it('a state written by a version that did not record stops is not one (the first launch after the update)', () => {
+    fs.writeFileSync(path.join(dir, 'boot-state.json'), JSON.stringify({ phase: 'started', fails: 0, version: '58.23.4', at: 1, current: '', featureFails: {} }));
+    expect(guard().begin().endedUnexpectedly).toBeNull();
+  });
+
+  it('no state yet (a first run) is not one', () => {
+    expect(guard().begin().endedUnexpectedly).toBeNull();
+  });
+
+  it('main.js writes the crash-log entry from it and marks the stop on every normal exit', () => {
+    const src = fs.readFileSync(path.join(__dirname, '../../src/main.js'), 'utf8');
+    expect(src).toMatch(/if \(_boot\.endedUnexpectedly\) \{[\s\S]{0,400}_crashLog\.add\('Vex closed unexpectedly'[\s\S]{0,400}'vex'\);/);
+    expect(src).toMatch(/process\.on\('exit', \(\) => _bootGuard\.stopped\(\)\);/);
+  });
+});
