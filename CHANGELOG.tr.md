@@ -2,6 +2,16 @@
 
 Bu dosya CHANGELOG.md’nin Türkçesidir. Vex Türkçe olduğunda “Yenilikler” kartı ve pencereleri bu metinleri gösterir; bir sürümün Türkçesi burada yoksa İngilizcesi gösterilir. Başlık biçimi İngilizce dosyayla aynıdır (`## v<sürüm> (tarih) — Başlık`), `(feature: kimlik)` etiketleri olduğu gibi kalır.
 
+## v58.30.2 (2026-12-14) — Vex bir uzantı başladığında artık kendiliğinden kapanmıyor ve kapandığında Sağlık bunu söylüyor
+
+Bir çökme düzeltmesi ve Sağlık’ta yeni bir satır. Kullanıcı betiği yöneticisi gibi bir uzantınız varken Vex, bir sayfa yüklendikten kısa süre sonra hiçbir ileti göstermeden kendiliğinden kapanabiliyordu. Kasım’dan bu yana dört çökme raporu bunu gösterdi. Düzeltildi; ayrıca Vex kapatılmadan biten bir açılış artık Sağlık’a bir satır bırakıyor.
+
+### Düzeltildi
+- **Vex bir uzantı başladığında kendiliğinden kapanıyordu.** Bazı sayfalar, siz tıklamadan önce, açabileceğiniz sonraki sayfaları yüklemesini tarayıcıdan ister. Tarayıcı bunlara hazır olmak için arka planda yedek bir sayfa işlemi başlatıyordu. Tam o sırada bir uzantının arka plan betiği başlarsa tarayıcı ona, uzantılar için yapılmamış bu yedek işlemi veriyordu. Ardından tarayıcının kendi son denetimi Vex’in tamamını durduruyordu. Yalnızca bazen oluyordu: bir kullanıcı betiği yöneticisi ve böyle bir sayfayla yapılan denemelerde Vex 9 ve 23 uzantı başlangıcından sonra kapandı, üçüncü denemede hiç kapanmadı. Vex artık tarayıcıdan bu yedek işlemi başlatmamasını istiyor. Sayfalar yine eskisi gibi önceden yükleniyor. Düzeltmeyle, her biri yaklaşık 50 uzantı başlangıcı olan iki deneme Vex’i kapatmadı.
+
+### Eklendi
+- **Vex kendiliğinden kapandığında Sağlık bunu gösteriyor.** Vex’in kendisinin çökmesi bir çökme dökümünden başka bir şey bırakmıyordu; bu yüzden Bellek › Sağlık ve sorun raporu hiçbir şey göstermiyordu. Artık Vex açılırken son açılışın kapatılmadan bittiğini görürse Sağlık’a “Vex closed unexpectedly” satırını ekliyor. Satır, o açılışın ne zaman başladığını, sürümünü ve o zamandan beri yazılan çökme dökümlerini söyler. Döküm yoksa Vex’in büyük olasılıkla dışarıdan sonlandırıldığını söyler: Görev Yöneticisi, kapatma ya da elektrik kesintisi. Bu güncellemeden sonraki ilk açılış bir şey söylemez, çünkü önceki sürüm nasıl kapandığını kaydetmiyordu. Deneyin: Vex’i Görev Yöneticisi’nden sonlandırın, yeniden açın, sonra Bellek › Sağlık’ı açın ve “Vex closed unexpectedly” satırına bakın.
+
 ## v58.23.4 (2026-12-07) — Vex güncelleme için kapandığında güncelleme kuruluyor ve Vizor bağlantısı yeniden çalışıyor
 
 Vex’in kapanışıyla ilgili iki düzeltme; ikisi de güncellemeler sırasında bulundu. Bazen Şimdi güncelle’ye basıyordunuz, Vex kapanıyor ve geri gelmiyordu: Vex penceresiz olarak çalışmayı sürdürüyordu ve kurulum programı hiç başlamamıştı. Ayrıca indirilmiş ama kurulmamış bir güncellemenin Vex’i bir sonraki kapatışınızda kurulması gerekiyordu; kurulmuyordu.
