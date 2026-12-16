@@ -424,6 +424,10 @@ const AIRouter = (() => {
   // resolving to null (callers then did `result.result` on null and showed
   // "Cannot read properties of null" instead of a real explanation).
   const BACKGROUND_FEATURES = ['historyIndex'];
+  // The local model Ollama said is not installed. Background jobs stop asking for it: history indexing
+  // asked on every page and noted "not installed" 206 times on the owner's PC (2026-11). A request the
+  // person makes still asks, and any local answer clears it (the model was installed, or another picked).
+  let _missingModel = null;
 
   async function callAI(feature, request) {
     // A game is running and the user asked Vex to hold background AI: work
@@ -456,10 +460,12 @@ const AIRouter = (() => {
       if (adv && adv.backend !== primary) { primary = adv.backend; routedBecause = adv.because; }
       else if (adv) routedBecause = adv.because;
     }
+    if (primary === 'local' && BACKGROUND_FEATURES.includes(feature) && _missingModel && _missingModel === modelFor(feature)) return null;
     const fallback = primary === 'cloud' ? 'local' : 'cloud';
     _dbg(`[AIRouter] callAI(${feature}) → using backend: ${primary}`);
     try {
       const out = await callBackend(primary, feature, request);
+      if (primary === 'local') _missingModel = null;
       _dbg(`[AIRouter] ${primary} succeeded for ${feature}`);
       if (routedBecause && out && typeof out === 'object') return { ...out, routedBecause };
       return out;
@@ -469,6 +475,7 @@ const AIRouter = (() => {
       // The sensitivity gate said no (or the person did): that is an answer,
       // not a failure, and no other backend is tried behind it.
       if (err && (err.code === 'vex-sensitive' || err.code === 'vex-spend-cap')) throw err;
+      if (primary === 'local' && err && err.code === 'vex-model-missing') _missingModel = modelFor(feature);
       console.warn(`[AIRouter] ${primary} failed for ${feature}:`, err.message);
       if (typeof VexProblems !== 'undefined') VexProblems.note('AI', `${primary} failed for "${feature}"`, err.message);
 

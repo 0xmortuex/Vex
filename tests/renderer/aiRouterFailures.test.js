@@ -52,6 +52,36 @@ describe('callAI when a local-only feature has no local backend', () => {
   });
 });
 
+describe('history indexing and a local model that is not installed', () => {
+  // On the owner's PC history indexing asked Ollama for a model it did not have on every page:
+  // "not installed" was noted 206 times (2026-11). Once is enough; a request the person makes still asks.
+  function stubMissingModel() {
+    const missing = () => Object.assign(new Error('The model "qwen3.5:latest" is not installed in Ollama.'), { code: 'vex-model-missing' });
+    const ask = vi.fn(async () => { throw missing(); });
+    globalThis.Ollama = { ping: vi.fn(async () => true), chat: ask, generate: ask };
+    return globalThis.Ollama;
+  }
+
+  it('asks once, then background indexing stops asking until a local answer comes back', async () => {
+    const AIRouter = await loadRouter();
+    const O = stubMissingModel();
+    await AIRouter.refreshOllamaStatus();
+    await expect(AIRouter.callAI('historyIndex', { pageContext: {} })).rejects.toThrow(/not installed/);
+    expect(O.chat).toHaveBeenCalledTimes(1);
+    expect(await AIRouter.callAI('historyIndex', { pageContext: {} })).toBeNull();
+    expect(await AIRouter.callAI('historyIndex', { pageContext: {} })).toBeNull();
+    expect(O.chat).toHaveBeenCalledTimes(1);
+
+    // The person asks: that still goes to Ollama; an answer means the model is there again.
+    AIRouter.setRoutingPrefs({ chat: 'local' });
+    O.chat.mockImplementationOnce(async () => 'hello');
+    await AIRouter.callAI('chat', { message: 'hi' }).catch(() => {});
+    expect(O.chat).toHaveBeenCalledTimes(2);
+    await AIRouter.callAI('historyIndex', { pageContext: {} }).catch(() => {});
+    expect(O.chat).toHaveBeenCalledTimes(3);
+  });
+});
+
 describe('_cleanIpcError', () => {
   const cases = [
     ["Error invoking remote method 'cloud:request': Error: Set your AI access token in Cloud Services",

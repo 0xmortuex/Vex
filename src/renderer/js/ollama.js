@@ -92,7 +92,7 @@ const Ollama = (() => {
     }
     const installed = (tags && Array.isArray(tags.models) ? tags.models : []).map(m => m.name || m.model);
     if (!installed.some(n => _sameModel(n, model))) {
-      throw new Error(`The model "${model}" is not installed in Ollama. Pick another one in Settings › AI, or run: ollama pull ${model}`);
+      throw Object.assign(new Error(`The model "${model}" is not installed in Ollama. Pick another one in Settings › AI, or run: ollama pull ${model}`), { code: 'vex-model-missing' });
     }
     let loaded = null;
     try {
