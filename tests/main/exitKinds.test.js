@@ -32,6 +32,12 @@ describe('what is not a crash', () => {
     const w = createExitWatch();
     expect(w.notACrash({ reason: 'killed', exitCode: 1 }, { closing: true })).toBe('its window was closing');
   });
+  it('the graphics process Chromium restarts after the graphics device was lost (exit 34), but only the graphics process', () => {
+    const w = createExitWatch();
+    expect(w.notACrash({ type: 'GPU', reason: 'crashed', exitCode: 34 })).toMatch(/graphics device/);
+    expect(w.notACrash({ type: 'Utility', reason: 'crashed', exitCode: 34 })).toBeNull();
+    expect(w.notACrash({ type: 'GPU', reason: 'crashed', exitCode: -1073741819 })).toBeNull();
+  });
 });
 
 describe('what still is a crash', () => {

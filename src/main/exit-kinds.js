@@ -14,6 +14,11 @@ const SHUTDOWN_CODES = new Map([
 ]);
 // How a process Vex itself ended while closing is reported.
 const ENDED_BY_CLOSING = new Set(['killed', 'abnormal-exit']);
+// Chromium's own restart of the graphics process after Windows took the graphics device away
+// (RESULT_CODE_GPU_EXIT_ON_CONTEXT_LOST, viz exit_code.h; no crash report). On the owner's PC 14 of
+// these were logged as crashes, most within seconds of a full-screen game starting or quitting
+// (2026-11 to 12), and each counted toward turning hardware acceleration off (gpu-ladder.js).
+const GPU_EXIT_ON_CONTEXT_LOST = 34;
 
 function createExitWatch({ now = () => Date.now() } = {}) {
   let ending = null;   // { why, at }
@@ -30,6 +35,7 @@ function createExitWatch({ now = () => Date.now() } = {}) {
     if (reason === 'clean-exit') return 'it exited cleanly';
     const code = Number.isInteger(details && details.exitCode) ? (details.exitCode >>> 0) : null;
     if (code != null && SHUTDOWN_CODES.has(code)) return SHUTDOWN_CODES.get(code);
+    if (details.type === 'GPU' && code === GPU_EXIT_ON_CONTEXT_LOST) return 'Chromium restarted it after Windows took the graphics device away (a game changing the screen, for example)';
     if (ENDED_BY_CLOSING.has(reason)) {
       if (ending) return 'Vex was ' + ending.why;
       if (closing) return 'its window was closing';
