@@ -111,7 +111,8 @@ describe('the log it keeps', () => {
 
   it('keeps mail subjects only when switched on, once each', () => {
     T.setPref('mail', true);
-    const msgs = [{ uid: 1, subject: 'Invoice', date: at(16, 8), from: { address: 'a@b.c' } }, { uid: 2, subject: '', date: 1 }];
+    // Recent by the real clock: record() trims by Date.now(), so a fixed date ages out after KEEP_DAYS.
+    const msgs = [{ uid: 1, subject: 'Invoice', date: Date.now() - 3600000, from: { address: 'a@b.c' } }, { uid: 2, subject: '', date: 1 }];
     expect(T.noteMail(msgs, 'acc')).toBe(1);
     expect(T.noteMail(msgs, 'acc')).toBe(0);
     const entry = T.readLog()[0];
