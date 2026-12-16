@@ -21,11 +21,11 @@ const Ollama = (() => {
   const HEALTH_CACHE_MS = 20000;
   let _health = Object.create(null); // path -> { at, promise }
   function _forgetHealth() { _health = Object.create(null); }
-  function _healthJson(path) {
+  function _healthJson(path, timeoutMs) {
     const hit = _health[path];
     if (hit && Date.now() - hit.at < HEALTH_CACHE_MS) return hit.promise;
     const promise = (async () => {
-      const r = await _quickGet(path);
+      const r = await _quickGet(path, timeoutMs);
       if (!r.ok) throw new Error(await _errorText(r, ''));
       return r.json();
     })();
@@ -70,11 +70,11 @@ const Ollama = (() => {
   const _sameModel = (name, model) => name === model || name === model + ':latest';
   const shortName = (model) => String(model || '').replace(/:latest$/, '');
 
-  async function _quickGet(path) {
+  async function _quickGet(path, timeoutMs = HEALTH_TIMEOUT_MS) {
     const ctl = new AbortController();
-    const t = setTimeout(() => ctl.abort(new Error('timeout')), HEALTH_TIMEOUT_MS);
+    const t = setTimeout(() => ctl.abort(new Error('timeout')), timeoutMs);
     try {
-      return await (window.VexNet?.fetch || fetch)(`${baseUrl}${path}`, { method: 'GET', signal: ctl.signal, timeoutMs: HEALTH_TIMEOUT_MS });
+      return await (window.VexNet?.fetch || fetch)(`${baseUrl}${path}`, { method: 'GET', signal: ctl.signal, timeoutMs });
     } finally { clearTimeout(t); }
   }
 
@@ -391,8 +391,8 @@ const Ollama = (() => {
   // A model that is not loaded costs seconds to load; one that has been pushed
   // out of video memory by a game runs on the processor at a crawl, and that
   // is indistinguishable from "the AI is broken" without asking.
-  async function running() {
-    const data = await _healthJson('/api/ps');
+  async function running({ timeoutMs } = {}) {
+    const data = await _healthJson('/api/ps', timeoutMs);
     return (data.models || []).map(m => ({
       name: m.name || m.model,
       sizeMB: Math.round((m.size || 0) / (1024 * 1024)),

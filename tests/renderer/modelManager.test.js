@@ -10,6 +10,8 @@
 // which is what cost two agent runs.
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+const fs = require('fs');
+const path = require('path');
 require('../../src/renderer/js/vex-utils.js');
 const { ModelManager } = require('../../src/renderer/js/model-manager.js');
 
@@ -124,6 +126,27 @@ describe('freeing the card', () => {
       globalThis.Ollama.running = vi.fn(async () => { throw new Error(++calls === 1 ? 'timeout' : 'Failed to fetch'); });
       expect(await ModelManager.freeGpu()).toEqual({ freed: 0, models: [] });
     } finally { ModelManager.RETRY_AFTER_MS = waited; }
+  });
+
+  // The owner's profile: "Could not unload the AI model: timeout" 14 times while Ollama was not running at all.
+  // Chromium on Windows takes 2-2.6 s to report a closed port refused, so the 3 s question ran out first.
+  it('the second question waits long enough for a closed port to say it refused', async () => {
+    const waited = ModelManager.RETRY_AFTER_MS;
+    ModelManager.RETRY_AFTER_MS = 0;
+    try {
+      let calls = 0;
+      globalThis.Ollama.running = vi.fn(async () => { throw new Error(++calls === 1 ? 'timeout' : 'Failed to fetch'); });
+      expect(await ModelManager.freeGpu()).toEqual({ freed: 0, models: [] });
+      expect(Ollama.running.mock.calls[0]).toEqual([]);
+      expect(Ollama.running.mock.calls[1]).toEqual([{ timeoutMs: ModelManager.RETRY_TIMEOUT_MS }]);
+      expect(ModelManager.RETRY_TIMEOUT_MS).toBeGreaterThanOrEqual(8000);
+    } finally { ModelManager.RETRY_AFTER_MS = waited; }
+  });
+
+  it('ollama.js gives /api/ps the time it is asked for', () => {
+    const src = fs.readFileSync(path.join(__dirname, '../../src/renderer/js/ollama.js'), 'utf8');
+    expect(src).toMatch(/async function running\(\{ timeoutMs \} = \{\}\) \{\s*const data = await _healthJson\('\/api\/ps', timeoutMs\);/);
+    expect(src).toMatch(/async function _quickGet\(path, timeoutMs = HEALTH_TIMEOUT_MS\)[\s\S]{0,200}ctl\.abort\(new Error\('timeout'\)\), timeoutMs\)/);
   });
 
   it('one model that refuses does not stop the others', async () => {

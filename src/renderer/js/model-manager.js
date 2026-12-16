@@ -58,6 +58,11 @@ const ModelManager = {
   // model (about 5.5 GB of an 8 GB card) still loaded.
   SLOW: /timeout|timed out|aborted/i,
   RETRY_AFTER_MS: 2000,
+  // The second ask waits longer. On Windows Chromium takes 2-2.6 s to say a closed port refused (Windows
+  // retries the connection), longer while a game fills memory, so an Ollama that was not running at all timed
+  // out twice and was noted "Could not unload the AI model: timeout" (14 times in the owner's profile,
+  // Ollama's own log showing it was not running). 10 s lets the refusal arrive, and a slow Ollama answer.
+  RETRY_TIMEOUT_MS: 10000,
   async _loaded() {
     try { return await Ollama.running(); }
     catch (err) {
@@ -65,7 +70,7 @@ const ModelManager = {
       if (!this.SLOW.test(String(err && err.message))) throw err;
     }
     await new Promise(resolve => setTimeout(resolve, this.RETRY_AFTER_MS));
-    try { return await Ollama.running(); }
+    try { return await Ollama.running({ timeoutMs: this.RETRY_TIMEOUT_MS }); }
     catch (err) {
       if (this.NOT_RUNNING.test(String(err && err.message))) return [];
       throw err;
