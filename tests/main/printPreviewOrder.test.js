@@ -56,7 +56,7 @@ describe('main.js — print-preview switch ordering invariant', () => {
   });
 
   it('appendSwitch("enable-features", "PrintPreview") is present', () => {
-    expect(mainSrc).toMatch(/appendSwitch\(\s*['"]enable-features['"]\s*,\s*['"]PrintPreview(?:,[^'"]*)?['"]\s*\)/);
+    expect(mainSrc).toMatch(/appendSwitch\(\s*['"]enable-features['"]\s*,\s*['"]PrintPreview(?:,[^'"]*)?['"]\s*(?:\+[^\n]*)?\)/);
   });
 
   // The actual regression: BOTH switches must come before ANY runtime read of

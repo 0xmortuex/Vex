@@ -907,7 +907,7 @@ const VexI18nUI = {
       '· fills verification codes with no Gmail tab open or awake, using your signed-in session': '· doğrulama kodlarını, açık ya da uyanık bir Gmail sekmesi olmadan, oturum açmış durumunuzu kullanarak doldurur',
       '· off by default — presses the form\'s submit/verify button': '· varsayılan olarak kapalı — formun gönder/doğrula düğmesine basar',
       'Manage Sessions': 'Oturumları yönet',
-      'A download Vex was closed in the middle of carries on from where it stopped, if the site allows it. Off by default.': 'Vex’in ortasında kapatıldığı bir indirme, site izin veriyorsa kaldığı yerden devam eder. Varsayılan olarak kapalıdır.',
+      'A download Vex was closed in the middle of carries on from where it stopped, if the site allows it. Off by default. While it is off, a large download uses several connections at once where the site allows it, which is faster from sites that slow each connection; turning this on stops that from the next start.': 'Vex kapatıldığında yarıda kalan bir indirme, site izin veriyorsa kaldığı yerden devam eder. Varsayılan olarak kapalıdır. Kapalıyken büyük bir indirme, site izin veriyorsa aynı anda birkaç bağlantı kullanır; bu, her bağlantıyı yavaşlatan sitelerden daha hızlıdır. Bunu açmak, bir sonraki açılıştan itibaren bunu durdurur.',
       'Tidy up': 'Düzenle',
       'Sort loose files into Type / year-month folders. You see the list first, and one click puts everything back.': 'Dağınık dosyaları Tür / yıl-ay klasörlerine ayırır. Önce listeyi görürsünüz, tek tıkla her şey geri döner.',
       'Preview tidy-up': 'Düzenlemeyi önizle',

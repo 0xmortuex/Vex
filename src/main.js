@@ -6,9 +6,9 @@ const { app, BrowserWindow, session, ipcMain, protocol, globalShortcut, Menu, ne
 // They do not: that preview is part of Chrome's own UI, which Electron does
 // not ship, so window.print() and Print (Ctrl+P) open the Windows system print
 // dialog (found 2026-09-30). The switches are left as they were; they change
-// nothing. MUST run before any other app.* access — Chromium
-// initializes its feature list on first app touch, and reading e.g.
-// app.isPackaged in a console.log was previously happening above this block.
+// nothing. The list is set just below the profile choice (it reads the profile's
+// download settings), and before the app is ready: measured 2026-12-16 in
+// Electron 42, reading and setting app paths first does not stop it applying.
 // NB: Chromium keeps only the LAST --enable-features occurrence (it does not
 // merge), and Electron's appendSwitch overwrites a repeated switch — so every
 // feature we enable must live in this ONE comma-separated list, never a second
@@ -35,7 +35,14 @@ const { app, BrowserWindow, session, ipcMain, protocol, globalShortcut, Menu, ne
 // Chromium's final check stopped the whole app: "Unsuitable process reused for site", killed_process_origin_lock
 // { no-site-info } (four dumps, 2026-11 to 12; reproduced 2026-12-13 with a prefetching page and Violentmonkey).
 // The feature is on by default; this only turns its spare off. Vex already turns the other spare off below.
-app.commandLine.appendSwitch('enable-features', 'PrintPreview,HardwareSecureDecryption,PrefetchUseContentRefactor:start_spare_renderer/false');
+//
+// ParallelDownloading: a large download from a server that supports byte ranges is fetched over several
+// connections at once (Chrome's "Parallel downloading" flag). It helps only where a server limits each
+// connection: measured 2026-12-16 in this Electron, a 30 MB file at 1 MB/s per connection took 33 s alone
+// and 11.5 s with it, the same bytes, and pause, resume and cancel behaved as before. It is left off
+// while "Pick up unfinished downloads after a restart" is on: its partial file has gaps (25.8 MB on disk
+// with 13.3 MB received), and carrying on from the file's size would save a damaged file.
+// The call itself is below the profile choice.
 app.commandLine.appendSwitch('enable-print-preview');
 
 // Let AudioContexts start without a user gesture. Required for Master Volume's
@@ -63,6 +70,10 @@ try {
   process.exit(1);
 }
 console.log('[Profiles] this is profile', _profile.id, '-', _profile.dir);
+
+// The one enable-features list; what each entry is for is at the top of this file.
+const _parallelDownloads = !require('./main/download-prefs').createDownloadPrefs({ fs: require('fs'), file: require('path').join(_profile.dir, 'download-prefs.json'), defaultFolder: () => '' }).get().resume;
+app.commandLine.appendSwitch('enable-features', 'PrintPreview,HardwareSecureDecryption,PrefetchUseContentRefactor:start_spare_renderer/false' + (_parallelDownloads ? ',ParallelDownloading' : ''));
 
 // === No remote debugging of a real profile (src/main/debug-guard.js) =========
 // A packaged Vex started with --remote-debugging-port/-pipe, --remote-allow-origins
@@ -4534,7 +4545,7 @@ const _safeDownload = require('./main/safe-download').createSafeDownload({
 });
 // "When all downloads finish: sleep / shut down" (src/main/after-downloads.js): armed on purpose, never saved. Made just below.
 let _afterDl = null;
-const _downloadService = require('./main/downloads').createDownloadService({ app, secureSessions, broadcast: _broadcastDownloadEvent, ipcMain, rules: () => _downloadRules, webContents,
+const _downloadService = require('./main/downloads').createDownloadService({ app, secureSessions, broadcast: _broadcastDownloadEvent, ipcMain, rules: () => _downloadRules, parallelDownloads: () => _parallelDownloads, webContents,
   // The opt-in program hook (main/os-hook.js): never for a private, Tor or routed download.
   onFinished: (e) => { _osHook.fire('download-finished', e).catch(err => console.error('[OsHook] a download hook failed:', err && err.message)); },
   onLifecycle: (e) => {

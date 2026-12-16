@@ -12,7 +12,7 @@ const path = require('path');
 // standing waits in the holding folder for a confirm; without them none is.
 // releases: the record of GitHub release assets that were downloaded (download-desk.js
 // createReleaseDesk), so the window can offer the hash and a VirusTotal link for one.
-function createDownloadService({ app, secureSessions, broadcast, ipcMain, rules = () => [], knownBefore = () => [], webContents = null, prefs = () => ({ folder: null, ask: false }), lastGestureAt = () => undefined, askAutoDownloads = null, dialog = null, judgeDownload = null, askRiskyDownload = null, releases = null, inspectFile = null, assessFile = null, onLifecycle = null, onFinished = null }) {
+function createDownloadService({ app, secureSessions, broadcast, ipcMain, rules = () => [], parallelDownloads = () => false, knownBefore = () => [], webContents = null, prefs = () => ({ folder: null, ask: false }), lastGestureAt = () => undefined, askAutoDownloads = null, dialog = null, judgeDownload = null, askRiskyDownload = null, releases = null, inspectFile = null, assessFile = null, onLifecycle = null, onFinished = null }) {
 const { hasRecentGesture } = require('../main-helpers');
 const _broadcastDownloadEvent = broadcast;
 // Live DownloadItems, keyed by the id the renderer knows them by, so the panel
@@ -376,7 +376,9 @@ function wireDownloadsOnSession(ses, tag) {
       if (!readChosen) announce();
       // Kept across a restart only when asked for (download-resume.js): a second name for the partial file.
       let tracked = null;
-      let trackGaveUp = !where.resume || held;
+      // Not while this launch downloads in parallel (main.js, enable-features): its partial file has gaps,
+      // so carrying on from the file's size would save a damaged file. Applies from the next start.
+      let trackGaveUp = !where.resume || held || parallelDownloads();
       const keepForRestart = () => {
         const eTag = safeCall(item, 'getETag', ''), lastModified = safeCall(item, 'getLastModifiedTime', '');
         const why = _resumeStoreOf().eligible({ url: item.getURL(), totalBytes: item.getTotalBytes(), eTag, lastModified, ephemeral });

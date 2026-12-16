@@ -122,6 +122,6 @@ describe('the print comment', () => {
     const head = MAIN.slice(0, MAIN.indexOf("app.commandLine.appendSwitch('enable-print-preview');") + 60);
     expect(head).toContain('window.print() and Print (Ctrl+P) open the Windows system print');
     expect(head).not.toContain('Enable Chromium\'s rich print preview UI');
-    expect(head).toContain("app.commandLine.appendSwitch('enable-features', 'PrintPreview,HardwareSecureDecryption,PrefetchUseContentRefactor:start_spare_renderer/false');");
+    expect(MAIN).toContain("app.commandLine.appendSwitch('enable-features', 'PrintPreview,HardwareSecureDecryption,PrefetchUseContentRefactor:start_spare_renderer/false' + (_parallelDownloads ? ',ParallelDownloading' : ''));");
   });
 });
