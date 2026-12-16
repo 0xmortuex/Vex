@@ -22,7 +22,9 @@ const Ollama = (() => {
   let _health = Object.create(null); // path -> { at, promise }
   function _forgetHealth() { _health = Object.create(null); }
   function _healthJson(path, timeoutMs) {
-    const hit = _health[path];
+    // A longer wait is its own question: it must not ride on a shorter one still in flight.
+    const key = timeoutMs ? path + '|' + timeoutMs : path;
+    const hit = _health[key];
     if (hit && Date.now() - hit.at < HEALTH_CACHE_MS) return hit.promise;
     const promise = (async () => {
       const r = await _quickGet(path, timeoutMs);
@@ -30,8 +32,8 @@ const Ollama = (() => {
       return r.json();
     })();
     const entry = { at: Date.now(), promise };
-    _health[path] = entry;
-    promise.catch(() => { if (_health[path] === entry) delete _health[path]; });
+    _health[key] = entry;
+    promise.catch(() => { if (_health[key] === entry) delete _health[key]; });
     return promise;
   }
 

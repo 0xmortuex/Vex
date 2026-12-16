@@ -178,3 +178,17 @@ describe('health requests are asked once', () => {
     expect(calls.filter(p => p === '/api/tags')).toHaveLength(2);
   });
 });
+
+describe('a longer question about the loaded models', () => {
+  // Review of 0ac3d33f: the 10 s second question (model-manager.js) must not ride on a 3 s one still in flight.
+  it('is asked on its own, not answered by a shorter one still waiting', async () => {
+    const asked = [];
+    globalThis.fetch = vi.fn((url, init = {}) => { asked.push(init.timeoutMs); return new Promise(() => {}); });
+    const { Ollama } = fresh('../../src/renderer/js/ollama.js');
+    Ollama.running().catch(() => {});
+    Ollama.running().catch(() => {});
+    Ollama.running({ timeoutMs: 10000 }).catch(() => {});
+    await Promise.resolve();
+    expect(asked).toEqual([3000, 10000]);
+  });
+});
