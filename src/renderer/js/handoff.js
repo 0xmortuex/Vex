@@ -110,6 +110,9 @@ const Handoff = {
   // ---- Receiving -----------------------------------------------------------
   _busy: false,
   _lastError: '',
+  _netFails: 0,
+  NET_FAILURE: /Failed to fetch|NetworkError|timed out|ERR_INTERNET_DISCONNECTED|ERR_NAME_NOT_RESOLVED|ERR_NETWORK_CHANGED/i,
+  NET_FAILS_TO_SAY: 3,
   async receive() {
     if (this._busy) return [];
     // A private window's renderer does not take tabs: they would land in a
@@ -121,6 +124,7 @@ const Handoff = {
     let shared = [];
     try {
       const items = await SyncEngine.dropFetch();
+      this._netFails = 0;
       if (!items.length) { this._lastError = ''; return []; }
       // An item addressed to another device (SYNC_PROTOCOL.md §4.10.5) was
       // consumed by this fetch: hand it on so that device can get it.
@@ -141,6 +145,10 @@ const Handoff = {
       this._lastError = '';
     } catch (err) {
       const msg = (err && err.message) || String(err);
+      // No network for a moment is not a problem to report: the next check tries again. It is said when it
+      // lasts three checks in a row (13 notes of "Failed to fetch" / "Request timed out" in the owner's
+      // profile, each a short offline stretch). Anything the server answered is said at once.
+      if (this.NET_FAILURE.test(msg) && (this._netFails = (this._netFails || 0) + 1) < this.NET_FAILS_TO_SAY) return [];
       // Said once per kind of failure, not every two minutes.
       if (msg !== this._lastError) {
         this._lastError = msg;

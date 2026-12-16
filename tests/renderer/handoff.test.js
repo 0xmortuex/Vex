@@ -170,6 +170,21 @@ describe('receiving', () => {
     expect(spy).toHaveBeenCalledTimes(1);
   });
 
+  it('no network for a check or two is not reported; three in a row is, and a good check starts the count again', async () => {
+    let fail = true;
+    globalThis.SyncEngine = { isEnabled: () => true, dropFetch: vi.fn(async () => { if (fail) throw new TypeError('Failed to fetch'); return []; }) };
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const H = loadHandoff();
+    await H.receive(); await H.receive();
+    expect(spy).not.toHaveBeenCalled();
+    expect(notes.length).toBe(0);
+    await H.receive();
+    expect(spy).toHaveBeenCalledTimes(1);
+    fail = false; await H.receive();
+    fail = true; await H.receive(); await H.receive();
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
   it('Open loads it in the New Tab that showed it; Dismiss only forgets it', () => {
     const H = loadHandoff();
     H.add([{ id: 'o', url: 'https://o.test/', title: 'O', fromDeviceName: 'Pixel 9' }, { id: 'd', url: 'https://d.test/', title: 'D', fromDeviceName: 'Pixel 9' }]);
