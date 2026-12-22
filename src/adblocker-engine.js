@@ -34,6 +34,36 @@ function _compact(bytes, deserialize) {
 }
 let _initStarted = false;
 
+// Reading the lists into an engine takes about two seconds of pure work, and it froze every Vex window when it ran here (1.7 s, measured
+// 2026-12-22: at the first start, and once a week in the middle of whatever you were doing). It runs on a worker thread, which hands back the
+// serialized engine and ends. The worker downloads nothing itself: it asks for each list and listFetch gets it, so the route for all of Vex and
+// the blocker's switch still decide.
+const BUILD_CODE = `
+const { parentPort, workerData } = require('worker_threads');
+const { FiltersEngine } = require(workerData.lib);
+const waiting = new Map();
+parentPort.on('message', (m) => { const w = waiting.get(m.id); waiting.delete(m.id); if (m.error) w.reject(new Error(m.error)); else w.resolve({ text: async () => m.text }); });
+let n = 0;
+const fetch = (url) => new Promise((resolve, reject) => { const id = ++n; waiting.set(id, { resolve, reject }); parentPort.postMessage({ id, url }); });
+FiltersEngine.fromPrebuiltFull(fetch).then((engine) => { parentPort.postMessage({ bytes: engine.serialize() }); parentPort.close(); });
+`;
+function _buildBytes(listFetch) {
+  const { Worker } = require('worker_threads');
+  // The copy the Electron package itself uses, so the bytes are ones its deserialize reads.
+  const lib = require.resolve('@ghostery/adblocker', { paths: [require.resolve('@ghostery/adblocker-electron')] });
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(BUILD_CODE, { eval: true, workerData: { lib } });
+    worker.unref();
+    worker.on('message', async (m) => {
+      if (m.bytes) { resolve(m.bytes); return; }
+      try { worker.postMessage({ id: m.id, text: await (await listFetch(m.url)).text() }); }
+      catch (err) { worker.postMessage({ id: m.id, error: (err && err.message) || String(err) }); }
+    });
+    worker.on('error', reject);                      // also a list that could not be downloaded
+    worker.on('exit', () => reject(new Error('the thread that builds the ad blocker ended early')));
+  });
+}
+
 // listFetch: how the lists are downloaded (main/adblock-lists.js): through
 // Vex's default session, and only while the blocker is on. Node's own fetch
 // went around every route.
@@ -44,21 +74,14 @@ async function initEngine(cachePath, { fetch: listFetch } = {}) {
   _initStarted = true;
   try {
     const { ElectronBlocker, fromElectronDetails } = require('@ghostery/adblocker-electron');
-    // Caching contract: read() must REJECT when the cache file is missing so the
-    // library knows to download + serialize fresh; write() persists it.
-    // write() is only called when the lists were just built (no cache, or one the library could not read): then the bytes are kept to read the
-    // engine back from, below.
-    let builtBytes = null;
-    const caching = {
-      path: cachePath,
-      read: (p) => fsp.readFile(p),
-      write: (p, buf) => { builtBytes = buf; return fsp.writeFile(p, buf); },
-    };
-    // Full list set (default config → cosmetic + network filters both parsed),
-    // so enableCosmeticFiltering() below has real cosmetic rules to serve.
-    let blocker = await ElectronBlocker.fromPrebuiltFull(listFetch, caching);
-    if (builtBytes) blocker = _compact(builtBytes);
-    builtBytes = null;
+    // Full list set (cosmetic + network filters), so enableCosmeticFiltering() below has real cosmetic rules to serve.
+    let blocker;
+    try { blocker = ElectronBlocker.deserialize(await fsp.readFile(cachePath)); }
+    catch {                                          // no cache yet, or one that another version of the library wrote
+      const bytes = await _buildBytes(listFetch);
+      await fsp.writeFile(cachePath, bytes);
+      blocker = _compact(bytes);
+    }
     _engine = { blocker, fromElectronDetails };
     return true;
   } catch (e) {
@@ -110,16 +133,12 @@ async function refreshIfStale(cachePath, deps = {}) {
   if (age < LISTS_MAX_AGE_MS) return 'fresh';
   _refreshing = (async () => {
     try {
-      const build = deps.build || (() => {
-        const { ElectronBlocker } = require('@ghostery/adblocker-electron');
-        return ElectronBlocker.fromPrebuiltFull(listFetch);   // no cache: downloads the lists
-      });
-      const blocker = await build();
+      const blocker = deps.build ? await deps.build() : null;
       const write = deps.write || (async (p, buf) => { await fsp.writeFile(p + '.new', buf); await fsp.rename(p + '.new', p); });
-      const bytes = blocker.serialize();
+      const bytes = blocker ? blocker.serialize() : await _buildBytes(listFetch);
       await write(cachePath, bytes);
       // The one in use is read back from the saved bytes (see _compact). A test that hands in its own build keeps what it built.
-      _engine = { ..._engine, blocker: (deps.build && !deps.deserialize) ? blocker : _compact(bytes, deps.deserialize) };
+      _engine = { ..._engine, blocker: (blocker && !deps.deserialize) ? blocker : _compact(bytes, deps.deserialize) };
       console.log('[Vex adblock-engine] filter lists updated');
       return 'updated';
     } catch (e) {
@@ -237,5 +256,5 @@ function enableCosmeticFiltering(isEnabled, isOwnPage) {
   }
 }
 
-module.exports = { initEngine, engineBlocks, isReady, enableCosmeticFiltering, wrapScriptlet, _cosmeticEvent,
+module.exports = { _buildBytes, initEngine, engineBlocks, isReady, enableCosmeticFiltering, wrapScriptlet, _cosmeticEvent,
   refreshIfStale, removeOrphanCache, LISTS_MAX_AGE_MS, _setEngineForTests };

@@ -35,9 +35,10 @@ describe('the list download', () => {
   });
 
   it('the engine builds and refreshes with that fetch, not Node’s', () => {
-    expect(engine).toMatch(/fromPrebuiltFull\(listFetch, caching\)/);
-    expect(engine).toMatch(/fromPrebuiltFull\(listFetch\)/);
-    expect(engine).not.toMatch(/fromPrebuiltFull\(fetch/);
+    // The thread that builds the engine asks for each list (its `fetch` posts the address) and listFetch gets it.
+    expect(engine.match(/_buildBytes\(listFetch\)/g)).toHaveLength(3);   // the function, the first build, the weekly one
+    expect(engine).toMatch(/await listFetch\(m\.url\)/);
+    expect(engine).toMatch(/const fetch = \(url\) => new Promise/);
   });
 
   it('main hands it the default session’s fetch, gated on the switch', () => {

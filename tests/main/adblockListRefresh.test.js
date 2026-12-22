@@ -100,9 +100,19 @@ describe('the engine in use is the compact one, read back from the cached bytes 
     expect(after).toEqual(before);
   });
 
-  it('initEngine keeps the bytes the library cached and reads the engine back from them (the cache is only written when the lists were built)', () => {
-    const src = fs.readFileSync(path.join(__dirname, '../../src/adblocker-engine.js'), 'utf8');
-    expect(src).toMatch(/write: \(p, buf\) => \{ builtBytes = buf; return fsp\.writeFile\(p, buf\); \}/);
-    expect(src).toMatch(/if \(builtBytes\) blocker = _compact\(builtBytes\);/);
+  it('builds from the lists on another thread, through the given fetch, into bytes the library reads back', async () => {
+    const { ElectronBlocker, fromElectronDetails } = require('@ghostery/adblocker-electron');
+    const asked = [];
+    const listFetch = async (url) => { asked.push(url); return { text: async () => (/resources\.json$/.test(url) ? '{"scriptlets":[],"redirects":[]}' : '||ads.example.com^\n') }; };
+    const parsedHere = vi.spyOn(require('@ghostery/adblocker').FiltersEngine, 'parse');
+    const bytes = await E._buildBytes(listFetch);
+    expect(parsedHere).not.toHaveBeenCalled();
+    expect(asked.length).toBeGreaterThan(5);
+    E._setEngineForTests({ blocker: ElectronBlocker.deserialize(bytes), fromElectronDetails });
+    expect(E.engineBlocks({ url: 'https://ads.example.com/a.js', resourceType: 'script', referrer: 'https://news.example.org/', method: 'GET', id: 1 })).toBe(true);
   });
+
+  it('a list that cannot be downloaded fails the build with its reason', async () => {
+    await expect(E._buildBytes(async () => { throw new Error('The ad blocker is off'); })).rejects.toThrow(/The ad blocker is off/);
+  }, 20000);
 });
