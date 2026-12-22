@@ -116,6 +116,16 @@ describe('permission hygiene (interface)', () => {
     expect(P.weeklyDue(1000, 1000 + 7 * 86400000)).toBe(true);
     expect(P.partsText(['camera', 'microphone'])).toBe('camera and microphone');
   });
+  it('tells main once when many settings are announced together, and again after a refusal', async () => {
+    const { VexPermHygiene: P } = fresh('permission-hygiene-ui.js');
+    window.vex = { hygienePermConfig: vi.fn(async (c) => c) };
+    await Promise.all(Array.from({ length: 159 }, () => P.sync()));
+    expect(window.vex.hygienePermConfig).toHaveBeenCalledTimes(1);
+    window.vex.hygienePermConfig.mockRejectedValueOnce(new Error('disk full'));
+    await expect(P.setConfig({ expiryDays: 7 })).rejects.toThrow('disk full');
+    await P.sync();
+    expect(window.vex.hygienePermConfig).toHaveBeenCalledTimes(3);
+  });
   it('keeps its settings, and says when the saved copy is damaged', () => {
     const { VexPermHygiene: P } = fresh('permission-hygiene-ui.js');
     expect(P.config()).toMatchObject({ expiryDays: 30, trapGuard: true });

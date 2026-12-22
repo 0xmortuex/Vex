@@ -59,6 +59,23 @@ function createBootGuard({ dir, fs, argv = [], version = '0.0.0', backupFirstSta
     catch (err) { note('[SafeMode] could not record the boot state: ' + err.message); return false; }
   }
 
+  // The same file for the feature steps, about 124 of them in every start-up: kept open, one write each. The safe write
+  // above opens, waits for the disk, copies and renames every time, which froze every window for over a second (measured
+  // 2026-12-22). What this gives up is a power cut, and it only has to outlive a crash of Vex, which it does: Windows
+  // already has the bytes. Never shorter than before (spaces after JSON are fine), so there is no half-empty moment.
+  let step = null;                                 // { fd, state, size } from the first feature until started()
+  function writeStep(current) {
+    try {
+      if (!step) { const state = read(), fd = fs.openSync(stateFile, 'r+'); step = { fd, state, size: fs.fstatSync(fd).size }; }
+      const text = JSON.stringify({ ...step.state, current }).padEnd(step.size);
+      fs.writeSync(step.fd, text, 0);
+      step.size = text.length;                     // ids and versions are plain ASCII: one character, one byte
+      step.state.current = current;
+      return true;
+    } catch (err) { note('[SafeMode] could not record the feature being started: ' + err.message); return false; }
+  }
+  function closeStep() { if (step) { const { fd } = step; step = null; fs.closeSync(fd); } }
+
   // Called as early in main as possible. Returns what this launch should do.
   function begin() {
     const prev = read();
@@ -109,14 +126,12 @@ function createBootGuard({ dir, fs, argv = [], version = '0.0.0', backupFirstSta
   // written at both ends so a crash after "done" is never blamed on it.
   function featureStarting(id) {
     if (!FEATURE_ID.test(String(id))) throw new Error('Not a feature id: ' + String(id).slice(0, 40));
-    const cur = read();
-    if (cur.phase !== 'starting') return false;      // the launch already finished: nothing to blame
-    return write({ ...cur, current: id });
+    if (!step && read().phase !== 'starting') return false;      // the launch already finished: nothing to blame
+    return writeStep(id);
   }
   function featureStarted(id) {
-    const cur = read();
-    if (cur.phase !== 'starting' || cur.current !== id) return false;
-    return write({ ...cur, current: '' });
+    if (!step || step.state.current !== id) return false;
+    return writeStep('');
   }
 
   // -> null (nothing to do), { ok: true, name, version } or { ok: false, error, version }.
@@ -137,6 +152,7 @@ function createBootGuard({ dir, fs, argv = [], version = '0.0.0', backupFirstSta
   // crashed. Every window that comes up calls it again; the first time of this launch is kept (begin() wrote
   // 'starting', so 'started' already means this launch), or "the launch of …" would name the last window's time.
   function started() {
+    closeStep();
     const cur = read();
     const at = cur.phase === 'started' && cur.at ? cur.at : now();
     return write({ phase: 'started', fails: 0, version, at, current: '', featureFails: {}, stops: true });

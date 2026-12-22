@@ -150,6 +150,7 @@ function createGameWatch({ spawn, platform = process.platform, parentPid = proce
           { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
       }
     } catch (err) { note('[GameWatch] could not start: ' + err.message); child = null; return false; }
+    child.on('error', (err) => { note('[GameWatch] could not start: ' + err.message); child = null; });
     child.stdout.setEncoding('utf8');
     child.stdout.on('data', (chunk) => {
       buffer += chunk;

@@ -51,9 +51,11 @@ const VexPermHygiene = {
     const payload = { enabled: this.enabled(), ...this.config() };
     const text = JSON.stringify(payload);
     if (text === this._lastPushed) return payload;
-    const saved = await window.vex.hygienePermConfig(payload);
+    // Noted before the answer: a new profile announces 159 feature settings in one go, and each of them saw "not told yet"
+    // and had main save the same thing again, which froze every window for about 1.5 s (found 2026-12-22).
     this._lastPushed = text;
-    return saved;
+    try { return await window.vex.hygienePermConfig(payload); }
+    catch (err) { if (this._lastPushed === text) this._lastPushed = ''; throw err; }
   },
 
   // ---- pure helpers (tests) -------------------------------------------------------

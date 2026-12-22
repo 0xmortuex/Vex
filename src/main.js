@@ -1745,7 +1745,7 @@ ipcMain.handle('system:dev-ports', async () => {
 // renderer switches it on or off from Settings › Privacy Hardening › Gaming
 // and streaming; nothing runs until it asks.
 const _gameWatch = require('./main/game-watch').createGameWatch({
-  spawn: require('child_process').spawn,
+  spawn: require('./main/spawn-thread').spawnOnThread,   // the helper is a program Windows checks first: up to 1.1 s of frozen windows
   ownNames: [path.basename(process.execPath, '.exe'), 'Vex', 'electron'],
   // A tiny compiled helper (~a tenth of PowerShell's memory), built once with
   // Windows' own C# compiler into Vex's data folder.

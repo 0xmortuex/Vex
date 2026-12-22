@@ -8,8 +8,12 @@ const { createBootGuard, FEATURE_FAILS_BEFORE_OFF } = require('../../src/main/sa
 
 let dir, clock;
 beforeEach(() => { dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vex-safe-feature-')); clock = 1_700_000_000_000; });
-afterEach(() => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* temp */ } });
-const guard = () => createBootGuard({ dir, fs, argv: [], version: '2.31.90', now: () => (clock += 1000) });
+afterEach(() => { processEnds(); try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* temp */ } });
+// A crash ends the process, and Windows closes its files: crashDuring does that part by hand.
+const open = new Set();
+const tracked = { ...fs, openSync: (...a) => { const fd = fs.openSync(...a); open.add(fd); return fd; }, closeSync: (fd) => { open.delete(fd); fs.closeSync(fd); } };
+const processEnds = () => { for (const fd of open) fs.closeSync(fd); open.clear(); };
+const guard = () => createBootGuard({ dir, fs: tracked, argv: [], version: '2.31.90', now: () => (clock += 1000) });
 const state = () => JSON.parse(fs.readFileSync(path.join(dir, 'boot-state.json'), 'utf8'));
 
 // A launch that dies while `feature` (or nothing) is starting.
@@ -17,6 +21,7 @@ function crashDuring(feature) {
   const g = guard();
   const r = g.begin();
   if (feature) g.featureStarting(feature);
+  processEnds();
   return r;
 }
 
@@ -68,10 +73,12 @@ describe('a feature that crashes start-up', () => {
     g1.begin();
     g1.featureStarting('a');
     g1.featureStarted('a');
+    processEnds();
     const g2 = guard();
     g2.begin();
     g2.featureStarting('a');
     g2.featureStarted('a');
+    processEnds();
     const r = guard().begin();
     expect(r.disabledFeatures).toEqual([]);
   });
@@ -93,6 +100,21 @@ describe('a feature that crashes start-up', () => {
     expect(state().current).toBe('x');
     g.featureStarted('x');
     expect(state().current).toBe('');
+  });
+
+  it('does not wait for the disk or reopen the file: doing so 124 times froze every start for over a second', () => {
+    const g0 = guard();
+    g0.begin();
+    let waits = 0, opens = 0;
+    const counting = { ...fs, fsyncSync: (fd) => { waits++; return fs.fsyncSync(fd); }, openSync: (...a) => { opens++; return fs.openSync(...a); } };
+    const g = createBootGuard({ dir, fs: counting, argv: [], version: '2.31.90', now: () => (clock += 1000) });
+    g.begin();
+    expect([waits, opens]).toEqual([1, 1]);      // the launch itself is still written the safe way
+    for (const id of ['a-long-feature-name', 'b', 'c']) { expect(g.featureStarting(id)).toBe(true); expect(state().current).toBe(id); expect(g.featureStarted(id)).toBe(true); expect(state().current).toBe(''); }
+    expect([waits, opens]).toEqual([1, 2]);
+    g.started();                                 // the file can be replaced again, and holds a finished launch
+    expect(state()).toMatchObject({ phase: 'started', stops: true });
+    expect(fs.readdirSync(dir).filter(f => /\.tmp$/.test(f))).toEqual([]);
   });
 
   it('ignores a report once the launch has finished, and refuses a bad id', () => {
