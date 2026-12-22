@@ -102,6 +102,8 @@ describe('the sync exemption', () => {
   });
   it('sync-engine drops held keys from both pushing and pulling', () => {
     const src = require('fs').readFileSync(path.join(JS, 'sync-engine.js'), 'utf8');
-    expect(src).toMatch(/preferenceKeys = \(\) => [\s\S]{0,400}VexRegistry\.syncHeld\(key\)/);
+    expect(src).toMatch(/isPreferenceKey = key => [\s\S]{0,400}VexRegistry\.syncHeld\(key\)/);
+    expect(src).toMatch(/preferenceKeys = \(\) => SYNC_KEYS\.filter\(isPreferenceKey\)/);
+    expect(src).toMatch(/ownsSource = [\s\S]{0,500}isPreferenceKey\(source\.slice\(/);
   });
 });

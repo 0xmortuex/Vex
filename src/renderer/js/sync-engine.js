@@ -456,10 +456,11 @@ const SyncEngine = (() => {
   const STORE_KEYS = ['settings', 'shortcuts', 'theme'];
   // A feature whose data the person set to "never sync" in Settings > Storage (js/storage-ledger.js)
   // is dropped here: the choice can only hold a key back, it never adds one.
-  const preferenceKeys = () => SYNC_KEYS.filter(key => !STORE_KEYS.some(store => key === 'vex.' + store)
+  const isPreferenceKey = key => SYNC_KEYS.includes(key) && !STORE_KEYS.some(store => key === 'vex.' + store)
     && (typeof VexStorageLedger === 'undefined' || VexStorageLedger.syncAllowed(key))
     // A staged feature (switched off, waiting for the person) and an experimental one are neither pushed nor pulled.
-    && (typeof VexRegistry === 'undefined' || !VexRegistry.syncHeld(key)));
+    && (typeof VexRegistry === 'undefined' || !VexRegistry.syncHeld(key));
+  const preferenceKeys = () => SYNC_KEYS.filter(isPreferenceKey);
 
   // ===== AUTH =====
 
@@ -732,7 +733,9 @@ const SyncEngine = (() => {
   const RECORD_KINDS = ['type', 'value', 'item'];
   const ownsSource = (source, gate) => source === DEVICE_SOURCE + state.deviceId
     || ((source === TABS_SOURCE + state.deviceId
-      || preferenceKeys().some(key => source === 'preference:' + key)
+      // Asked for every record: only this key is looked up. Building the whole preferenceKeys() list each time
+      // held the window for 4 to 8 seconds a round with 3,400 records (found 2026-12-22).
+      || (source.startsWith('preference:') && isPreferenceKey(source.slice('preference:'.length)))
       || STORE_KEYS.some(key => source === 'storage:' + key)
       || secretSource(source)
       || (gate.open && TILE_SOURCES.includes(source)))

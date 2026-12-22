@@ -97,6 +97,26 @@ describe('a push with nothing new', () => {
   });
 });
 
+// 34 synced settings were looked up again for every record: 4 to 8 seconds of a window that answers
+// nothing, every two minutes and after every page opened, with 3,400 records (found 2026-12-22).
+describe('a round with many records', () => {
+  it('looks up a setting about once per record, not every setting per record', async () => {
+    fakeWorker();
+    const engine = freshEngine();
+    bookmarks(Array.from({ length: 1000 }, (_, i) => ({ id: 'bm' + i, url: 'https://site' + i + '.example/', title: 'Site ' + i })));
+    await engine.verifyCode('a@b.test', '123456');
+    global.VexStorageLedger = { syncAllowed: vi.fn(() => true) };
+    try {
+      expect(await engine.pushNow()).toEqual({ ok: true, unchanged: true });
+      expect(global.VexStorageLedger.syncAllowed.mock.calls.length).toBeLessThan(2000);
+      // "Never sync this" still holds a setting back.
+      global.VexStorageLedger.syncAllowed.mockImplementation(key => key !== 'vex.bookmarks');
+      bookmarks([]);
+      expect(await engine.pushNow()).toEqual({ ok: true, unchanged: true });
+    } finally { delete global.VexStorageLedger; engine.signOut(); }
+  });
+});
+
 describe('a pull of the revision this device already has', () => {
   it('is not applied again; one from another device is', async () => {
     const server = fakeWorker();
