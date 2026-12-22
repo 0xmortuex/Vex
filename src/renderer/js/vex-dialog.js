@@ -132,6 +132,28 @@
   if (document.body) watchModals();
   else document.addEventListener('DOMContentLoaded', watchModals, { once: true });
 
+  // The window's own minimize, maximize and X work under anything that covers the whole window. Vex draws them itself, so
+  // a dialog's backdrop took their clicks and Vex looked frozen (found 2026-12-22: "Close this tab?" after a fast Ctrl+W).
+  // Only a click on a backdrop is passed on: a toast or a menu that lies over them keeps its own clicks.
+  const titleButtonUnder = (e) => {
+    const el = e.target;
+    if (!el || el.nodeType !== 1 || el.closest('#window-controls')) return null;
+    const r = el.getBoundingClientRect();
+    if (r.left > 0 || r.top > 0 || r.right < window.innerWidth || r.bottom < window.innerHeight) return null;
+    const hit = document.elementsFromPoint(e.clientX, e.clientY).find(x => x.closest('#window-controls .win-btn'));
+    return hit ? hit.closest('.win-btn') : null;
+  };
+  for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) {
+    window.addEventListener(type, (e) => {
+      if (e.button !== 0) return;
+      const button = titleButtonUnder(e);
+      if (!button) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (type === 'click') button.click();
+    }, true);
+  }
+
   function open(opts) {
     return new Promise(resolve => {
       // One dialog at a time — a new one cancels any dialog still open.
