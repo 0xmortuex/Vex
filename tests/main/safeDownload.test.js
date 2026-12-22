@@ -146,14 +146,14 @@ describe('Quarantine', () => {
 });
 
 describe('in the download flow', () => {
-  function harness(assessFile) {
+  function harness(assessFile, inspectFile) {
     const sent = [];
     const service = createDownloadService({
       app: { getPath: () => 'C:/downloads' },
       secureSessions: { owner: () => null, partitionOf: () => 'persist:main' },
       broadcast: (channel, data) => sent.push({ channel, data }),
       ipcMain: { handle: () => {} },
-      assessFile,
+      assessFile, inspectFile,
     });
     const session = { on: (name, fn) => { session._will = fn; } };
     service.wireDownloadsOnSession(session, 'test');
@@ -168,6 +168,7 @@ describe('in the download flow', () => {
     };
   }
   const tick = () => new Promise(r => setTimeout(r, 0));
+  const complete = (h) => vi.waitFor(() => { const e = h.sent.find(s => s.channel === 'download-complete'); if (!e) throw new Error('not reported yet'); return e.data; });
   it('the verdict is on the download-complete event, and the file path and chain were handed to the check', async () => {
     const verdict = { level: 'red', headline: { en: 'x', tr: 'y' }, reasons: [], top: null, canQuarantine: true, noPreview: false };
     const assessFile = vi.fn(async () => verdict);
@@ -175,8 +176,7 @@ describe('in the download flow', () => {
     const it1 = item();
     h.session._will({ preventDefault() {} }, it1, null);
     it1.fire('done', 'completed');
-    await tick();
-    const done = h.sent.find(s => s.channel === 'download-complete').data;
+    const done = await complete(h);
     expect(done.safe).toBe(verdict);
     expect(assessFile).toHaveBeenCalledWith(expect.objectContaining({ fileName: 'invoice.pdf', url: 'https://example.org/invoice.pdf', noClick: false, chain: expect.any(Array) }));
   });
@@ -186,12 +186,28 @@ describe('in the download flow', () => {
     const it1 = item();
     h.session._will({ preventDefault() {} }, it1, null);
     it1.fire('done', 'completed');
-    await tick();
-    const done = h.sent.find(s => s.channel === 'download-complete').data;
+    const done = await complete(h);
     expect(done.safe.level).toBe('gray');
     expect(done.safe.reasons[0].en).toContain('boom');
     expect(err).toHaveBeenCalled();
     err.mockRestore();
+  });
+  it('no check reads the file until Windows lets it be opened, and that wait is not on the main thread', async () => {
+    let letGo;
+    const open = vi.spyOn(fs.promises, 'open').mockReturnValue(new Promise(r => { letGo = () => r({ close: async () => {} }); }));
+    const inspectFile = vi.fn(() => ({ checked: true, findings: [] })), assessFile = vi.fn(async () => ({ level: 'green' }));
+    const h = harness(assessFile, inspectFile);
+    const it1 = item();
+    h.session._will({ preventDefault() {} }, it1, null);
+    it1.fire('done', 'completed');
+    it1.getReceivedBytes = () => { throw new Error('Object has been destroyed'); };
+    await tick();
+    expect(open).toHaveBeenCalledOnce();
+    expect(inspectFile).not.toHaveBeenCalled();
+    expect(assessFile).not.toHaveBeenCalled();
+    letGo();
+    expect(await complete(h)).toMatchObject({ fileCheck: { checked: true }, safe: { level: 'green' }, receivedBytes: 10 });
+    open.mockRestore();
   });
   it('a download that did not finish is not checked, and with no assistant the event is as before', async () => {
     const assessFile = vi.fn(async () => ({ level: 'green' }));

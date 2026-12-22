@@ -148,6 +148,10 @@ function _uniqueDownloadPath(dir, filename) {
   return path.join(dir, `${base} (${Date.now()})${ext}`);
 }
 
+// Windows holds the first open of a new program until its virus check is over: 6 s for 184 MB (measured 2026-12-22), 8 to 12 s in
+// the owner's log. fs.promises waits on another thread, so the windows stay usable; the checks' own opens after it are instant.
+async function _firstOpen(file) { await (await require('fs').promises.open(file, 'r')).close(); }
+
 // The files Vex itself downloaded: "Open" in the panel opens only one of these
 // (main.js, downloads:open-file). It took any path from the interface, so a
 // script in it could run any program on the disk (security scan L5). Files
@@ -454,10 +458,11 @@ function wireDownloadsOnSession(ses, tag) {
         // What the file really is, from its first bytes and (a zip) its file list (file-content-check.js, T3-010). The answer rides
         // on the event as text; a file that could not be read is said not to be checked, never clean.
         let fileCheck = null;
-        if (state === 'completed' && inspectFile) {
+        const inspect = () => {
+          if (!inspectFile) return;
           try { fileCheck = inspectFile(savePath, info.fileName); }
           catch (err) { console.error('[Downloads] could not check ' + info.fileName + ':', err.message); fileCheck = { checked: false, detected: '', findings: [], note: 'The file could not be checked: ' + err.message, worst: '' }; }
-        }
+        };
         // A GitHub release asset: remembered (a private or Tor tab's never is), and the window told.
         let release = null;
         if (state === 'completed' && !ephemeral && releases) {
@@ -469,7 +474,8 @@ function wireDownloadsOnSession(ses, tag) {
         }
         // Report the real byte counts: a server that sent no Content-Length leaves
         // totalBytes at 0, and the panel used to copy that 0 over the received
-        // count and then render a completed download as "0 B".
+        // count and then render a completed download as "0 B". Read now: the item is gone once the checks below are done.
+        const receivedBytes = safeCall(item, 'getReceivedBytes', 0), totalBytes = safeCall(item, 'getTotalBytes', 0);
         const complete = (safe) => emit('download-complete', {
           id: info.id,
           fileName: info.fileName,
@@ -480,13 +486,16 @@ function wireDownloadsOnSession(ses, tag) {
           release,
           fileCheck,
           safe,
-          receivedBytes: safeCall(item, 'getReceivedBytes', 0),
-          totalBytes: safeCall(item, 'getTotalBytes', 0)
+          receivedBytes,
+          totalBytes
         });
         // The Safe Download Assistant (safe-download.js): the verdict is ready before the window hears the file is done. It reads
         // only local facts; a failed check is said on the row as "could not be checked", never as clean.
-        if (state === 'completed' && assessFile) {
-          Promise.resolve().then(() => assessFile({ path: savePath, fileName: info.fileName, url: info.url, chain, noClick: !!auto }))
+        if (state === 'completed' && (inspectFile || assessFile)) {
+          _firstOpen(savePath)
+            .catch((err) => console.error('[Downloads] could not open ' + info.fileName + ' to check it:', err.message))   // the checks say so on the row
+            .then(inspect)
+            .then(() => (assessFile ? assessFile({ path: savePath, fileName: info.fileName, url: info.url, chain, noClick: !!auto }) : null))
             .catch((err) => {
               console.error('[Downloads] the safety check of ' + info.fileName + ' failed:', err.message);
               return { level: 'gray', headline: { en: 'This file could not be checked', tr: 'Bu dosya denetlenemedi' }, reasons: [{ id: 'unreadable', level: 'info', en: 'The safety check failed: ' + String(err.message).slice(0, 160), tr: 'Güvenlik denetimi başarısız oldu: ' + String(err.message).slice(0, 160) }], top: null, canQuarantine: false, noPreview: false };
