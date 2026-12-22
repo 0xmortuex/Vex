@@ -191,9 +191,12 @@ const VexSessionTimeout = {
   },
   _hostOf(url) { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; } },
 
-  // Make the running timers match the open tabs and the saved rules. Cheap, so it runs on every change that could matter.
+  _anyRule() { return typeof SiteRulesUI !== 'undefined' && Object.values(SiteRulesUI.rules()).some(r => r && Number.isInteger(r.sessionMin) && r.sessionMin >= 1); },
+
+  // Make the running timers match the open tabs and the saved rules. Runs on every change that could matter, so the tabs
+  // are looked at only when some site has a timeout: getURL() holds the whole window until main answers, once per tab.
   sync() {
-    const tabs = typeof TabManager !== 'undefined' ? TabManager.tabs : [];
+    const tabs = typeof TabManager !== 'undefined' && this._anyRule() ? TabManager.tabs : [];
     const seen = new Set();
     const privateWindow = !!(window.VexTabPolicy && window.VexTabPolicy.isPrivateWindow);
     for (const tab of tabs) {

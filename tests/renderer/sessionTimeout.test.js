@@ -244,7 +244,7 @@ describe('the window’s side', () => {
     activityCb = null;
     globalThis.TabManager = { tabs, activeTabId: 'a', switchTab: vi.fn() };
     globalThis.WebviewManager = { webviews: wvs };
-    globalThis.SiteRulesUI = { forUrl: (u) => { const h = new URL(u).hostname; return rules[h] || null; } };
+    globalThis.SiteRulesUI = { rules: () => rules, forUrl: (u) => { const h = new URL(u).hostname; return rules[h] || null; } };
     window.VexTabPolicy = { isPrivateWindow: false };
     window.vex = { onTabActivity: (cb) => { activityCb = cb; } };
     window.showToast = vi.fn((m, t, d, o) => { toasts.push({ m, o }); });
@@ -259,6 +259,17 @@ describe('the window’s side', () => {
     V.sync();
     expect([...V._tabs.keys()]).toEqual(['a']);
     expect(V._tabs.get('a').minutes).toBe(20);
+  });
+
+  it('asks no tab for its address while no site has a timeout: each question holds the window until main answers', () => {
+    rules = { 'shop.example': { js: 'off' } };
+    const asked = [...wvs.values()].map(wv => vi.spyOn(wv, 'getURL'));
+    V.init();
+    window.dispatchEvent(new Event('vex-tabs-changed'));
+    expect(asked.every(s => s.mock.calls.length === 0)).toBe(true);
+    rules['shop.example'].sessionMin = 5;                       // the person sets one: the open tab is found
+    document.dispatchEvent(new CustomEvent('vex:site-rules-changed'));
+    expect([...V._tabs.keys()]).toEqual(['b']);
   });
 
   it('drops the timer of a tab that closed, and of a site whose rule was removed', () => {
