@@ -100,7 +100,7 @@ const MasterVolume = {
     const kept = this.siteLevel(url);
     return kept === null ? this.level() : kept;
   },
-  _urlOf(wv) { try { return typeof window.vexGuestUrl === 'function' ? window.vexGuestUrl(wv) : wv.getURL(); } catch { return ''; } },
+  _urlOf(wv) { try { return typeof window.vexKnownUrl === 'function' ? window.vexKnownUrl(wv) : wv.getURL(); } catch { return ''; } },
   // Bass, treble, mono and balance kept for a site (js/site-eq.js, read in only when some site has a setting).
   applyEq(wv) {
     const raw = localStorage.getItem('vex.siteEq');

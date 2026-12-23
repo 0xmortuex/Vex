@@ -182,7 +182,8 @@ const EmailCodeAutofill = {
   // the whole 90-second poll died silently - which is exactly "Gmail is open and
   // logged in but the code never fills". With several tabs open, the poll calls
   // this thirty times, so any tab loading during it was enough.
-  _webviewUrl(webview) {
+  _webviewUrl(webview, known = false) {
+    if (known && webview._vexUrl) return webview._vexUrl;
     try { const url = webview.getURL?.(); if (url) return url; } catch { /* guest not ready yet */ }
     try { return webview.getAttribute('src') || ''; } catch { return ''; }
   },
@@ -659,9 +660,10 @@ const EmailCodeAutofill = {
       // page left the site" aborted the poll instantly and silently, because
       // nothing has been seen yet so nothing is logged. _webviewUrl falls back to
       // the src attribute, so a not-ready guest reads as "still here" instead.
-      const current = () => {
+      // `known`: the address the window last heard, for the look every few seconds; before a code is filled the page itself is asked.
+      const current = (known) => {
         if (loginWv.isConnected === false) return false;
-        try { return new URL(this._webviewUrl(loginWv) || url).origin === origin; } catch { return false; }
+        try { return new URL(this._webviewUrl(loginWv, known) || url).origin === origin; } catch { return false; }
       };
       if (!current()) return;
       if (this._watching.has(loginWv)) { if (manual) loginWv._vexEmailCodeFillNow = true; return; }   // one watch per page
@@ -680,7 +682,7 @@ const EmailCodeAutofill = {
         // the old 90s, and the clock starts at page load — before the user has even
         // typed their address. An ordinary page still leaves after ~15s below.
         for (let i = 0; i < 60; i++) {
-          if (!current()) break;
+          if (!current(true)) break;
           if (Date.now() > deadline) { console.error('[email-code] gave up on ' + origin + ': the poll ran past ' + this.WATCH_MAX_MS + ' ms'); break; }
           const hasField = await this._hasEmptyCodeField(loginWv);
           if (hasField) { sawField = true; plausible = true; }

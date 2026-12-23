@@ -682,7 +682,7 @@ const WebviewManager = {
       setTimeout(() => {
         try {
           if (!window.HistoryIndexer || !window.HistoryPanel) return;
-          const url = webview.getURL && webview.getURL();
+          const url = window.vexKnownUrl(webview);
           if (!url) return;
           const entry = HistoryPanel.entries.find(e => e.url === url && !e.indexed);
           if (entry) HistoryIndexer.queueForIndexing(entry, webview);
@@ -694,7 +694,7 @@ const WebviewManager = {
       setTimeout(() => {
         try {
           if (typeof Recall === 'undefined') return;
-          const url = webview.getURL && webview.getURL();
+          const url = window.vexKnownUrl(webview);
           const t = TabManager.tabs.find(x => x.id === tab.id);
           if (!url) return;
           const title = t && t.title;
@@ -974,7 +974,7 @@ const WebviewManager = {
     onWebview('dom-ready', () => {
       if (typeof VexSnippets === 'undefined') return;
       let url = '';
-      try { url = webview.getURL(); } catch (err) { return; }   // not attached: nothing to set up yet
+      try { url = window.vexKnownUrl(webview); } catch (err) { return; }   // not attached: nothing to set up yet
       VexSnippets.applyTo(webview, url).catch(err => window.VexProblems?.note('Text snippets', 'Could not set up a page', err));
     });
     // Now Playing mini-bar (which tab is making noise)

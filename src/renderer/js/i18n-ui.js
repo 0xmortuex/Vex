@@ -16134,7 +16134,11 @@ const VexI18nUI = {
   // Templates are the table's keys with a {1}-style hole. Built once per table, and bucketed by the first eight characters, so a lookup that
   // misses tries a few templates, not all of them.
   _tplFor: null,
-  resetTemplates() { this._tplFor = null; this._tplIndex = null; },
+  resetTemplates() { this._tplFor = null; this._tplIndex = null; this._noTemplate.clear(); },
+  // Texts no template matches. A pass over the window asks for the same 3,000 of them every time, and trying every template on each
+  // held a Turkish window for more than a second at every panel or tab change.
+  _noTemplate: new Set(),
+  _tableSize: 0,
   _buildTemplates(table) {
     const bucket = new Map(), open = [];
     for (const key of Object.keys(table)) {
@@ -16157,7 +16161,8 @@ const VexI18nUI = {
   _template(key, lang) {
     const table = this.TABLE[lang];
     if (!table) return null;
-    if (this._tplFor !== table || !this._tplIndex) { this._tplFor = table; this._tplIndex = this._buildTemplates(table); }
+    if (this._tplFor !== table || !this._tplIndex) { this._tplFor = table; this._tplIndex = this._buildTemplates(table); this._noTemplate.clear(); }
+    if (this._noTemplate.has(key)) return null;
     const { bucket, open } = this._tplIndex;
     const candidates = (bucket.get(key.slice(0, 8)) || []).concat(open);
     for (const t of candidates) {
@@ -16188,6 +16193,8 @@ const VexI18nUI = {
         return hit != null ? hit : piece;
       });
     }
+    if (this._noTemplate.size > 20000) this._noTemplate.clear();
+    this._noTemplate.add(key);
     return null;
   },
 
@@ -16257,6 +16264,10 @@ const VexI18nUI = {
   _extraText: new WeakMap(),
   _extraList: [],
 
+  // Only when it changes: writing the same language again makes Chromium work out the style of every element in the window, and this
+  // runs each time a panel or a tab draws something.
+  _setPageLang(lang) { if (document.documentElement.lang !== lang) document.documentElement.lang = lang; },
+
   // Put everything back to the English it was drawn with — unless Vex has
   // since replaced the translation with something else, which then stays.
   revert(root) {
@@ -16292,7 +16303,7 @@ const VexI18nUI = {
       this._extraText.delete(n);
     }
     this._extraList = keep;
-    if (!root && typeof document !== 'undefined') document.documentElement.lang = this.locale();
+    if (!root && typeof document !== 'undefined') this._setPageLang(this.locale());
   },
 
   // The English a heading was drawn with, for code that reads it to decide
@@ -16312,7 +16323,10 @@ const VexI18nUI = {
     this.tellMain(lang);
     if (lang === 'en') { this.revert(root); return 0; }
     // Screen readers and the spell checker read the window's language from here.
-    document.documentElement.lang = lang;
+    this._setPageLang(lang);
+    // A late module (faq-tr.js) added words: a text that had no translation may have one now.
+    const size = Object.keys(this.TABLE[lang]).length;
+    if (size !== this._tableSize) { this._tableSize = size; this._noTemplate.clear(); }
     const scope = root && root.querySelectorAll ? root : document;
     let n = 0;
     const seen = new Set();

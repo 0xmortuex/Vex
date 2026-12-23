@@ -73,9 +73,11 @@
   const GUEST_EVAL_MS = 8000;
   function vexGuestEval(webview, code, userGesture, timeoutMs) {
     if (!webview || typeof webview.executeJavaScript !== 'function') return Promise.reject(new Error('No page to read'));
-    let url = null, loading = false;
-    try { if (typeof webview.getURL === 'function') url = webview.getURL(); } catch { url = null; }
-    try { if (typeof webview.isLoading === 'function') loading = !!webview.isLoading(); } catch { loading = false; }
+    let url = webview._vexUrl || null, loading = false;
+    if (!url) {
+      try { if (typeof webview.getURL === 'function') url = webview.getURL(); } catch { url = null; }
+      try { if (typeof webview.isLoading === 'function') loading = !!webview.isLoading(); } catch { loading = false; }
+    }
     if (url === '' && !loading) return Promise.reject(new Error('This tab has no page loaded (a download link, or an empty response)'));
     const ms = Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : GUEST_EVAL_MS;
     return new Promise((resolve, reject) => {
@@ -99,6 +101,28 @@
       if (!webview || typeof webview.getURL !== 'function') return '';
       return webview.getURL() || '';
     } catch { return ''; }
+  }
+
+  // The address of a guest as this window last heard it, without asking.
+  //
+  // webview.getURL() stops the whole window until the main process answers, and
+  // with pages loading that took up to 1.3 s a time, dozens of times for each tab
+  // opened or switched to. What is drawn on every tab event (icons, badges, sound
+  // and price checks) reads this. A check that guards a password, a code or a
+  // permission asks getURL() itself: this is behind by one event at most, and
+  // that is too much there. `opening` is the address a tab
+  // was sent to, good until its page answers.
+  function vexKnownUrl(webview, opening) {
+    if (webview && webview._vexUrl && webview.isConnected !== false) return webview._vexUrl;
+    return opening || vexGuestUrl(webview);
+  }
+  // <webview> events do not bubble, but they pass through the document on the way down, before any other listener.
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    const heard = (e) => { if (e.isMainFrame !== false && e.target && e.target.tagName === 'WEBVIEW') e.target._vexUrl = e.url; };
+    document.addEventListener('did-navigate', heard, true);
+    document.addEventListener('did-navigate-in-page', heard, true);
+    // An error page keeps the address that failed, and no did-navigate names it. -3 is a load given up on: the page stays.
+    document.addEventListener('did-fail-load', (e) => { if (e.isMainFrame && e.errorCode !== -3 && e.target) e.target._vexUrl = e.validatedURL; }, true);
   }
 
   // Copying a password or a one-time code leaves it in the clipboard, where
@@ -126,9 +150,10 @@
     window.vexId = vexId;
     window.vexGuestEval = vexGuestEval;
     window.vexGuestUrl = vexGuestUrl;
+    window.vexKnownUrl = vexKnownUrl;
   }
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { escapeHtml, VexUI, vexId, vexGuestEval, vexGuestUrl, vexCopySecret };
+    module.exports = { escapeHtml, VexUI, vexId, vexGuestEval, vexGuestUrl, vexKnownUrl, vexCopySecret };
   }
 })();

@@ -59,6 +59,8 @@ const PasswordVault = {
         if (typeof CredentialInterlock !== 'undefined') CredentialInterlock.onFocus(webview, (e.args && e.args[0]) || {});
         return;
       }
+      // Pages send dozens of other messages a second, and the address below stops the window until main answers.
+      if (!/^vex-(?:login|passkey|pwgen|cred)-/.test(e.channel)) return;
       if (window.VexTabPolicy && !window.VexTabPolicy.canFillWebview(webview)) return;
       let actualHost;
       try { const current = new URL(webview.getURL()); if (current.protocol !== 'https:') return; actualHost = this._host(current.hostname); } catch { return; }

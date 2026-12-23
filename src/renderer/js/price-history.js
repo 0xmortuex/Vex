@@ -137,13 +137,13 @@ const PriceHistory = {
     on('did-finish-load', () => {
       if (!this.enabled()) return;
       if (window.VexTabPolicy && !window.VexTabPolicy.canReadWebview(webview)) return;
-      const url = window.vexGuestUrl(webview);
+      const url = window.vexKnownUrl(webview);
       if (!/^https?:\/\//i.test(url)) return;
       setTimeout(() => {
         // Two and a half seconds is long enough for the tab to have been
         // closed, slept or navigated away, and a detached webview throws
         // rather than answering. A page that has gone is not one to read.
-        if (window.vexGuestUrl(webview) !== url) return;
+        if (window.vexKnownUrl(webview) !== url) return;
         // A page with JavaScript switched off refuses to be read, and said so
         // in the console on every load (found 2026-09-30).
         if (typeof WebviewManager !== 'undefined' && WebviewManager.scriptsOffIn(webview)) return;

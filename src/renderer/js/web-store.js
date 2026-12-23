@@ -22,7 +22,7 @@ const VexWebStore = (() => {
   function _urlOf(tab) {
     if (!tab) return '';
     const wv = typeof WebviewManager !== 'undefined' ? WebviewManager.webviews.get(tab.id) : null;
-    try { return (wv && typeof wv.getURL === 'function' && wv.getURL()) || tab.url || ''; }
+    try { return (wv && (window.vexKnownUrl ? window.vexKnownUrl(wv, tab.url) : wv.getURL())) || tab.url || ''; }
     catch { return tab.url || ''; }
   }
 

@@ -751,9 +751,9 @@ const Knowledge = {
       catch (err) { stat.textContent = err.message; }
     };
     refresh();
-    // The size is shown again whenever Settings is looked at.
-    const obs = new MutationObserver(() => { if (box.offsetParent) refresh(); });
-    obs.observe(group.parentElement, { attributes: true, subtree: true, attributeFilter: ['class', 'style'] });
+    // The size is shown again whenever this section comes on screen. Never on a change of the page: writing the line is one itself, Settings
+    // tidies the page after it, and the two woke each other every frame for as long as the page was open.
+    if (typeof IntersectionObserver === 'function') new IntersectionObserver((es) => { if (es.some(e => e.isIntersecting)) refresh(); }).observe(box);
   },
 
   _injectCommands() {

@@ -39,7 +39,6 @@ const VexGestureEditor = {
     body.appendChild(swRow);
     body.appendChild(el('p', 'setting-info', 'Off, every stroke does what it did before: back, forward, top, reload, close, reopen and so on.'));
 
-    const cmds = this.commandChoices();
     const grid = el('div', 'gx-grid');
     for (const dir of MouseGestures.DIRS) {
       const row = el('div', 'gx-row');
@@ -49,17 +48,26 @@ const VexGestureEditor = {
       sel.className = 'set-input gx-select';
       sel.setAttribute('aria-label', 'What ' + MouseGestures.arrows(dir) + ' does');
       const add = (parent, value, label) => { const o = document.createElement('option'); o.value = value; o.textContent = label; parent.appendChild(o); return o; };
-      add(sel, '', 'Nothing');
-      const own = document.createElement('optgroup'); own.label = 'Vex actions';
-      for (const [id, a] of Object.entries(MouseGestures.ACTIONS)) add(own, id, a.label);
-      sel.appendChild(own);
-      const cg = document.createElement('optgroup'); cg.label = 'Ctrl+K commands and chains';
-      for (const c of cmds) add(cg, MouseGestures.CMD_PREFIX + c.id, c.label);
-      sel.appendChild(cg);
       const current = MouseGestures.actionFor(dir);
-      // A command that has gone since it was chosen stays visible, named as gone, so it can be replaced.
-      if (current && ![...sel.options].some(o => o.value === current)) add(sel, current, MouseGestures.describe(current));
-      sel.value = current;
+      // Only the chosen action until the list is used: every command in every list was 12,000 elements, a third of the whole window.
+      add(sel, current, current ? MouseGestures.describe(current) : 'Nothing');
+      const fill = () => {
+        if (sel.options.length > 1) return;
+        const chosen = sel.value;
+        sel.textContent = '';
+        add(sel, '', 'Nothing');
+        const own = document.createElement('optgroup'); own.label = 'Vex actions';
+        for (const [id, a] of Object.entries(MouseGestures.ACTIONS)) add(own, id, a.label);
+        sel.appendChild(own);
+        const cg = document.createElement('optgroup'); cg.label = 'Ctrl+K commands and chains';
+        for (const c of this.commandChoices()) add(cg, MouseGestures.CMD_PREFIX + c.id, c.label);
+        sel.appendChild(cg);
+        // A command that has gone since it was chosen stays visible, named as gone, so it can be replaced.
+        if (chosen && ![...sel.options].some(o => o.value === chosen)) add(sel, chosen, MouseGestures.describe(chosen));
+        sel.value = chosen;
+      };
+      sel.addEventListener('mousedown', fill);
+      sel.addEventListener('focus', fill);
       sel.addEventListener('change', () => {
         try { MouseGestures.setBinding(dir, sel.value); }
         catch (err) { sel.value = MouseGestures.actionFor(dir); fail(err); }

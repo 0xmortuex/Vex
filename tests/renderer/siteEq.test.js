@@ -309,7 +309,7 @@ describe('applied to pages as they open', () => {
   it('pages open with the kept settings only for sites that have some', async () => {
     const { MasterVolume } = require('../../src/renderer/js/master-volume.js');
     window.vexGuestEvalFrames = vi.fn(async () => ({ results: [{ ok: true, value: null }] }));
-    window.vexGuestUrl = (wv) => wv.url;
+    window.vexKnownUrl = (wv) => wv.url;
     window.VexSiteEq = E;
     // nothing kept: no script at all
     MasterVolume.applyEq({ url: 'https://example.com/' });
@@ -321,7 +321,7 @@ describe('applied to pages as they open', () => {
     await Promise.resolve(); await Promise.resolve();
     expect(window.vexGuestEvalFrames).toHaveBeenCalledTimes(1);
     expect(window.vexGuestEvalFrames.mock.calls[0][1]).toContain('"bass":5');
-    delete window.VexSiteEq;
+    delete window.VexSiteEq; delete window.vexKnownUrl;
   });
   it('is wired into tabs, panels, late frames and the volume box', () => {
     const rd = (f) => require('fs').readFileSync(require('path').resolve(__dirname, '../../src/renderer/js/' + f), 'utf8');

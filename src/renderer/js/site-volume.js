@@ -436,7 +436,7 @@ const SitePlayback = {
     });
     vexOnLateFrame((wv) => {
       let url = '';
-      try { url = wv.getURL(); } catch { return; }
+      try { url = window.vexKnownUrl ? window.vexKnownUrl(wv) : wv.getURL(); } catch { return; }
       this.apply(wv, url).catch(err => window.VexProblems?.note('Site playback', 'Could not put back the speed, captions or place on ' + this.host(url), err));
     });
     if (typeof VexJobs !== 'undefined') {

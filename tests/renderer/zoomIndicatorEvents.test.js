@@ -40,13 +40,20 @@ describe('the zoom pill', () => {
     expect(pill.textContent).toBe('125%');
   });
 
-  it('follows a tab switch and a navigation', () => {
+  it('follows a tab switch and a navigation, looking once it has settled', () => {
+    vi.useFakeTimers();
+    const look = vi.spyOn(WebviewManager.getActiveWebview(), 'getZoomFactor');
     z = 1.5;
     window.dispatchEvent(new CustomEvent('vex:tab-activated', { detail: { tabId: 2 } }));
+    document.dispatchEvent(new CustomEvent('vex:tab-settled', { detail: { tabId: 2 } }));
+    expect(look).not.toHaveBeenCalled();   // each look stops the window until main answers: once, when it has settled
+    vi.advanceTimersByTime(150);
     expect(pill.textContent).toBe('150%');
     z = 1;
     document.dispatchEvent(new CustomEvent('vex:tab-navigated', { detail: { tabId: 2 } }));
+    vi.advanceTimersByTime(150);
     expect(pill.hidden).toBe(true);
+    vi.useRealTimers();
   });
 
   it('every place Vex sets a page zoom announces it', () => {

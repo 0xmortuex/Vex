@@ -59,12 +59,13 @@
     else bar.appendChild(pill);
     // Read now and once more a moment later: a zoom set while the page is
     // still attaching is readable only after it settles.
-    const soon = () => { update(); clearTimeout(soonTimer); soonTimer = setTimeout(update, 150); };
     let soonTimer = null;
-    document.addEventListener('vex:zoom-changed', soon);
-    document.addEventListener('vex:tab-navigated', soon);
-    document.addEventListener('vex:tab-settled', soon);
-    window.addEventListener('vex:tab-activated', soon);
+    const later = () => { clearTimeout(soonTimer); soonTimer = setTimeout(update, 150); };
+    document.addEventListener('vex:zoom-changed', () => { update(); later(); });
+    // A tab change says so three times, and each look stops the window until main answers: look once, when it has settled.
+    document.addEventListener('vex:tab-navigated', later);
+    document.addEventListener('vex:tab-settled', later);
+    window.addEventListener('vex:tab-activated', later);
     update();
   }
 

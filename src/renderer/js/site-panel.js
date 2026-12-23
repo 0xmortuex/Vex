@@ -65,7 +65,7 @@ const SitePanel = {
     if (!tab) throw new Error('There is no tab open');
     const wv = typeof WebviewManager !== 'undefined' ? WebviewManager.webviews.get(tab.id) : null;
     let url = '';
-    try { url = (wv && wv.getURL && wv.getURL()) || tab.url || ''; } catch { url = tab.url || ''; }
+    try { url = (wv && (window.vexKnownUrl ? window.vexKnownUrl(wv, tab.url) : wv.getURL())) || tab.url || ''; } catch { url = tab.url || ''; }
     const policy = window.VexTabPolicy || {};
     const partition = tab.partition || policy.defaultPartition || 'persist:main';
     let u = null;

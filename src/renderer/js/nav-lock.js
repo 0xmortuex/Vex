@@ -180,7 +180,9 @@ const NavLock = {
     new MutationObserver(() => this.sync())
       .observe(document.body, { attributes: true, attributeFilter: ['data-sidebar-max', 'data-sb-side'] });
     // The page in front moved, or another tab came to the front.
-    const sync = () => this.sync();
+    // One tab change says so three times, and each look asks main twice: look once, when it has settled.
+    let timer = null;
+    const sync = () => { clearTimeout(timer); timer = setTimeout(() => this.sync(), 50); };
     window.addEventListener('vex:tab-activated', sync);
     window.addEventListener('vex:tab-url-changed', sync);
     document.addEventListener('vex:tab-navigated', sync);

@@ -251,7 +251,7 @@ const SiteRulesUI = {
     const tab = typeof TabManager !== 'undefined' ? TabManager.getActiveTab() : null;
     const wv = typeof WebviewManager !== 'undefined' ? WebviewManager.webviews.get(TabManager.activeTabId) : null;
     let url = '';
-    try { url = (wv && wv.getURL && wv.getURL()) || (tab && tab.url) || ''; } catch { url = (tab && tab.url) || ''; }
+    try { url = (wv && (window.vexKnownUrl ? window.vexKnownUrl(wv, tab && tab.url) : wv.getURL())) || (tab && tab.url) || ''; } catch { url = (tab && tab.url) || ''; }
     if (!/^https?:/i.test(url)) throw new Error('Open a website first');
     return { url, wv, tab };
   },

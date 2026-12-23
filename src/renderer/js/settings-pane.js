@@ -301,7 +301,11 @@ const SettingsPane = {
     this._applyRare(root, key, this._rareOpen.has(key) || !mine.some(g => !g.dataset.rare));
     const shown = this._sections(root).filter(g => this._inCategory(g, key) && this._shown(g, panel));
     shown.forEach(g => this.densify(g, key));
-    shown.forEach(g => this.tidy(g));
+    // Everything is read before the first section is changed: a read after a change makes the browser work out the whole page again,
+    // and one per section held the window for seconds on a real profile.
+    const muted = this._mutedColor();
+    const hints = shown.map(g => this._hints(g, muted));
+    shown.forEach((g, i) => this.tidy(g, hints[i]));
     this._sections(root).forEach(g => { if (!shown.includes(g)) mark(g, '', ''); });
     // The runs of sections of one card.
     const runs = [];
@@ -511,10 +515,20 @@ const SettingsPane = {
     btn.setAttribute('aria-labelledby', btn.id + ' ' + host.id);
   },
   _nameSeq: 0,
-  tidy(g) {
+  _BLOCKS: 'div, p, ul, ol, table, button, select, input, textarea, label, h1, h2, h3, h4, .toggle',
+  // The texts of a section that are hints and not handled yet. Reads only.
+  _hints(g, muted) {
+    if (!g || typeof SettingsOrganize === 'undefined') return [];
+    return Array.from(g.querySelectorAll(SettingsOrganize.INFO_SELECTOR + ', span, div, p, small')).filter((el) => {
+      if (el.dataset.hintDone) return false;
+      if ((el.closest('.setting-label, button, .toggle, .set-info-btn, .set-nav, select, code, pre') && !el.matches('div.setting-label > :is(.setting-hint, .setting-info)')) || el.querySelector(this._BLOCKS)) return false;
+      if ((el.textContent || '').trim().length < 12) return false;
+      return el.matches(SettingsOrganize.INFO_SELECTOR) || this._smallGrey(el, muted);
+    });
+  },
+  tidy(g, hints = this._hints(g, this._mutedColor())) {
     if (!g || typeof SettingsOrganize === 'undefined') return 0;
     let n = 0;
-    const muted = this._mutedColor();
     // 0. "Use X" feature switches (js/feature-switches.js) sit above the section's real settings and repeat its heading ("Use Slim
     // scrollbars" over "Slim scrollbars"). A section with other rows keeps them in ONE closed fold at its end.
     const fsRows = Array.from(g.querySelectorAll(':scope > .vex-feature-switch'));
@@ -542,13 +556,7 @@ const SettingsPane = {
       n++;
     }
     // 1. hints
-    const BLOCKS = 'div, p, ul, ol, table, button, select, input, textarea, label, h1, h2, h3, h4, .toggle';
-    for (const el of g.querySelectorAll(SettingsOrganize.INFO_SELECTOR + ', span, div, p, small')) {
-      if (el.dataset.hintDone) continue;
-      if ((el.closest('.setting-label, button, .toggle, .set-info-btn, .set-nav, select, code, pre') && !el.matches('div.setting-label > :is(.setting-hint, .setting-info)')) || el.querySelector(BLOCKS)) continue;
-      const len = (el.textContent || '').trim().length;
-      if (len < 12) continue;
-      if (!el.matches(SettingsOrganize.INFO_SELECTOR) && !this._smallGrey(el, muted)) continue;
+    for (const el of hints) {
       el.dataset.hintDone = '1';
       if (this._isLive(el)) continue;
       if (SettingsOrganize._foldEl(el, { allowId: true })) { n++; continue; }
@@ -560,7 +568,7 @@ const SettingsPane = {
     const DASH = /^\s*[—–·•]\s*/;
     for (const el of g.querySelectorAll('.setting-toggle-row > span > :is(span, small), .setting-row-label > :is(span, small), .setting-label > :is(span, small)')) {
       const first = el.firstChild;
-      if (el.dataset.dashDone || !first || first.nodeType !== 3 || !DASH.test(first.textContent) || el.querySelector(BLOCKS) || el.closest('button, .toggle, .set-info-btn, .set-nav') || this._isLive(el)) continue;
+      if (el.dataset.dashDone || !first || first.nodeType !== 3 || !DASH.test(first.textContent) || el.querySelector(this._BLOCKS) || el.closest('button, .toggle, .set-info-btn, .set-nav') || this._isLive(el)) continue;
       el.dataset.dashDone = '1';
       el.dataset.hintDone = '1';
       first.textContent = first.textContent.replace(DASH, '');
@@ -711,6 +719,10 @@ const SettingsPane = {
       }
       // A module that drew its whole section again took the row with it: the marks are stale.
       for (const l of Array.from(g.querySelectorAll('[data-clamped]'))) if (!Array.from(g.querySelectorAll('.set-clamp-btn')).some(b => b._list === l)) { l.classList.remove('set-clamped-list'); delete l.dataset.clamped; }
+    }
+    // Every section is read before the first is changed (see refresh).
+    const work = [];
+    for (const g of shown) {
       if (g.dataset.clampDone === 'open') continue;
       // Every leaf list of ten or more items (a list that holds no other long list) is clamped.
       const found = [];
@@ -726,7 +738,9 @@ const SettingsPane = {
         if (count / kids.length >= 0.7 && !/\.(setting-toggle-row|setting-row|setting-group|setting-label|setting-row-label)$/.test(top)) found.push({ c, kids });
       }
       const lists = found.filter(x => !found.some(y => y !== x && x.c.contains(y.c)));
-      if (!lists.length) continue;
+      if (lists.length) work.push([g, lists]);
+    }
+    for (const [g, lists] of work) {
       const box = g.querySelector(':scope > [data-group-body], :scope > .vex-module-group-body') || g;
       for (const best of lists) {
         best.c.dataset.clamped = '1';
