@@ -202,7 +202,7 @@ describe('in the download flow', () => {
     it1.fire('done', 'completed');
     it1.getReceivedBytes = () => { throw new Error('Object has been destroyed'); };
     await tick();
-    expect(open).toHaveBeenCalledOnce();
+    expect(open.mock.calls.filter(c => c[1] === 'r')).toHaveLength(1);   // saving the list of downloaded files opens its own file to write
     expect(inspectFile).not.toHaveBeenCalled();
     expect(assessFile).not.toHaveBeenCalled();
     letGo();
