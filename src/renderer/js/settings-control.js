@@ -43,6 +43,8 @@ const VexSettingsControl = {
   // Every switch and dropdown in Settings that has words next to it.
   controls(root = document.getElementById('panel-settings')) {
     if (!root) throw new Error('Settings are not loaded');
+    // Settings that are not on screen are not translated (js/i18n-ui.js), and a setting is asked for by the name the person knows.
+    if (typeof VexI18nUI !== 'undefined' && VexI18nUI.locale() !== 'en') VexI18nUI._translateTree(root, VexI18nUI.locale());
     const out = [];
     for (const el of root.querySelectorAll('input[type="checkbox"], select')) {
       if (el.disabled) continue;

@@ -50,6 +50,16 @@ const VexSettingsGroups = {
     return style.display !== 'none' && style.visibility !== 'hidden';
   },
 
+  // Work that waits for Settings to be on screen. Settings stays in the page after it is closed (22,000 elements on a real profile), and its
+  // watchers worked on it at every change nobody could see. True when it is off the screen: `fn` is then kept, once for each `key`, and
+  // called when Settings is shown.
+  _owed: new Map(),
+  waitForShown(key, fn) {
+    if (this._showing()) return false;
+    this._owed.set(key, fn);
+    return true;
+  },
+
   // A section is built again every time Settings opens. A document listener added by each build closes over the section it drew, so every
   // build kept its section alive for good (about 65 nodes and 11 listeners an open, found 2026-10-22 by the smoke matrix). This keeps ONE
   // listener per section and event, and calls the newest build's function. `key` is the section, `fn` redraws it.
@@ -77,13 +87,29 @@ const VexSettingsGroups = {
       const el = document.getElementById(def.build ? 'vex-sg-' + id : 'setting-' + id);
       if (el) { el.remove(); n++; }
     }
+    this._ahead.clear();
+    if (n && typeof SettingsUI !== 'undefined') SettingsUI._seen = null;   // the sections that come back have to be sorted into the menu again
     return n;
+  },
+  // Coming back to Settings after that: the released sections, each as one step of the sidebar's draw (js/sidebar.js _drawSettingsSections),
+  // so they are built a few at a time. All at once they held the window for over a second.
+  _ahead: new Set(),   // built this way since the last inject(), which passes over them once
+  steps() {
+    const root = typeof document === 'undefined' ? null : document.querySelector('#panel-settings .settings-content');
+    if (!root) return [];
+    return Array.from(this._defs).filter(([id, def]) => !document.getElementById(def.build ? 'vex-sg-' + id : 'setting-' + id))
+      .map(([id, def]) => [null, () => { this._put(root, id, def); this._ahead.add(id); }]);
   },
   _watchPanels() {
     document.addEventListener('vex:panel-changed', (e) => {
       const d = (e && e.detail) || {};
       clearTimeout(this._releaseTimer);
-      if (d.panel === 'settings' || d.beside === 'settings') return;
+      if (d.panel === 'settings' || d.beside === 'settings') {
+        const owed = Array.from(this._owed.values());
+        this._owed.clear();
+        owed.forEach(fn => fn());
+        return;
+      }
       this._releaseTimer = setTimeout(() => { this.release(); }, this.RELEASE_MS);
     });
   },
@@ -181,40 +207,45 @@ const VexSettingsGroups = {
     if (typeof document === 'undefined') return 0;
     const root = rootArg || document.querySelector('#panel-settings .settings-content');
     if (!root) return 0;
+    // A hidden panel is not translated (js/i18n-ui.js), and some sections quote the rows already here ("What I changed"): those come first.
+    if (typeof VexI18nUI !== 'undefined' && VexI18nUI.locale() !== 'en') VexI18nUI._translateTree(root, VexI18nUI.locale());
     let n = 0;
     for (const [id, def] of this._defs) {
-      const elId = def.build ? 'vex-sg-' + id : 'setting-' + id;
-      let el = root.querySelector(':scope > #' + elId) || (rootArg ? null : document.getElementById(elId));
-      const fresh = !el;
-      if (fresh) {
-        el = document.createElement('div');
-        el.id = elId;
-        el.className = 'setting-group';
-        el.dataset.keywords = def.keywords;
-      }
-      el.textContent = '';
-      const label = document.createElement('label');
-      label.className = 'setting-label';
-      label.textContent = def.title;
-      el.appendChild(label);
-      let into = el;
-      if (!def.build) { into = document.createElement('div'); into.className = 'vex-module-group-body'; el.appendChild(into); }
-      try { (def.build || def.render)(into); }
-      catch (err) {
-        console.error('[Settings] section "' + id + '" could not be built:', err);
-        if (!def.build) into.textContent = 'This section could not be shown: ' + ((err && err.message) || err);
-      }
-      if (fresh) {
-        const anchor = def.before
-          ? Array.from(root.children).find(c => c.classList && c.classList.contains('setting-group')
-            && String((c.querySelector('.setting-label') || {}).textContent || '').trim().toLowerCase().startsWith(def.before))
-          : null;
-        if (anchor) root.insertBefore(el, anchor); else root.appendChild(el);
-      }
       n++;
+      if (!this._ahead.delete(id)) this._put(root, id, def, rootArg);
     }
     if (typeof VexUsage !== 'undefined') VexUsage.applyGroups(root);
     return n;
+  },
+  _put(root, id, def, rootArg) {
+    const elId = def.build ? 'vex-sg-' + id : 'setting-' + id;
+    let el = root.querySelector(':scope > #' + elId) || (rootArg ? null : document.getElementById(elId));
+    const fresh = !el;
+    if (fresh) {
+      el = document.createElement('div');
+      el.id = elId;
+      el.className = 'setting-group';
+      el.dataset.keywords = def.keywords;
+    }
+    el.textContent = '';
+    const label = document.createElement('label');
+    label.className = 'setting-label';
+    label.textContent = def.title;
+    el.appendChild(label);
+    let into = el;
+    if (!def.build) { into = document.createElement('div'); into.className = 'vex-module-group-body'; el.appendChild(into); }
+    try { (def.build || def.render)(into); }
+    catch (err) {
+      console.error('[Settings] section "' + id + '" could not be built:', err);
+      if (!def.build) into.textContent = 'This section could not be shown: ' + ((err && err.message) || err);
+    }
+    if (fresh) {
+      const anchor = def.before
+        ? Array.from(root.children).find(c => c.classList && c.classList.contains('setting-group')
+          && String((c.querySelector('.setting-label') || {}).textContent || '').trim().toLowerCase().startsWith(def.before))
+        : null;
+      if (anchor) root.insertBefore(el, anchor); else root.appendChild(el);
+    }
   },
 };
 

@@ -76,6 +76,7 @@ describe('every catalogue entry can be opened or explained', () => {
     for (const f of VexFeatures.ITEMS) {
       const card = document.querySelector(`.flib-card[data-id="${f.id}"]`);
       expect(card, f.id).toBeTruthy();
+      card.querySelector('.flib-head').click();   // its buttons are written when it is opened
       const buttons = [...card.querySelectorAll('[data-act]')];
       expect(buttons.map(b => b.dataset.act), f.id).toEqual(VexFeatures.actions(f).map(a => a.act));
       if (buttons.length) expect(buttons[0].classList.contains('primary'), f.id).toBe(true);

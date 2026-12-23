@@ -286,6 +286,36 @@ describe('the AI sections share one chip', () => {
     }
   });
 
+  it('a link into a section that is still being drawn waits until it is there and in its category', () => {
+    const saved = globalThis.SidebarManager, raf = window.requestAnimationFrame;
+    const frames = [];
+    const frame = () => frames.splice(0).forEach(fn => fn());
+    globalThis.SidebarManager = { openPanel: vi.fn(), _settingsRelease: () => {} };
+    window.requestAnimationFrame = (fn) => { frames.push(fn); return 0; };
+    const spy = watchScroll();
+    try {
+      SettingsUI.openSection('late-section');
+      for (let i = 0; i < 30; i++) frame();                       // a slow draw: longer than the ten frames a link waits otherwise
+      const el = document.createElement('div');
+      el.id = 'late-section'; el.className = 'setting-group';
+      document.querySelector('.settings-content').appendChild(el);
+      frame();
+      expect(spy.lastTarget).not.toBe(el);                        // not sorted into the menu yet
+      el.dataset.navKey = 'General';
+      globalThis.SidebarManager._settingsRelease = null;
+      frame();
+      expect(spy.lastTarget).toBe(el);
+      SettingsUI.openSection('no-such-section');
+      for (let i = 0; i < 12; i++) frame();
+      expect(frames).toHaveLength(0);                             // nothing is being drawn: it gives up as before
+      el.remove();
+    } finally {
+      spy.mockRestore();
+      globalThis.SidebarManager = saved;
+      window.requestAnimationFrame = raf;
+    }
+  });
+
   it('the new chip names have a Turkish translation', () => {
     const { VexI18nUI } = require('../../src/renderer/js/i18n-ui.js');
     const tr = VexI18nUI.TABLE.tr;

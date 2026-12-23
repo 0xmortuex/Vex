@@ -1484,10 +1484,11 @@ const SettingsUI = {
     if (this._layoutWatched === root || typeof ResizeObserver === 'undefined') { this._layout(root); return; }
     this._layoutWatched = root;
     let pending = false;
+    const hidden = () => typeof VexSettingsGroups !== 'undefined' && VexSettingsGroups.waitForShown('layout', recount);
     const recount = () => {
-      if (pending) return;
+      if (pending || hidden()) return;
       pending = true;
-      requestAnimationFrame(() => { pending = false; SettingsUI._layout(root); });
+      requestAnimationFrame(() => { pending = false; if (!hidden()) SettingsUI._layout(root); });
     };
     this._blockObserver = new ResizeObserver(recount);
     this._sizeObserver = new ResizeObserver(() => {
@@ -1508,6 +1509,7 @@ const SettingsUI = {
     // observer's own callback reported the loop error).
     if (typeof MutationObserver !== 'undefined') {
       this._contentObserver = new MutationObserver(() => {
+        if (hidden()) return;   // asking a hidden page for its width still makes the browser work the window out
         if (SettingsUI._layout(root, { keepCols: true })) recount();
       });
       this._contentObserver.observe(root, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden', 'open', 'style'] });
@@ -1575,7 +1577,11 @@ const SettingsUI = {
     let tries = 0;
     const attempt = () => {
       const el = document.getElementById(anchorId);
-      if (el) {
+      // Settings is still being drawn (js/sidebar.js): a section not there yet, or not sorted into its category yet, is on its way.
+      const group = el && el.closest('.setting-group');
+      const drawing = !!(mgr && mgr._settingsRelease) && (!el || (group && !group.dataset.navKey));
+      if (drawing) requestAnimationFrame(attempt);
+      else if (el) {
         // A search left in the box hides every section that does not match
         // it, the one linked to included: the link did nothing. Clear it.
         const hiddenBy = el.closest('.setting-group');
@@ -1607,7 +1613,9 @@ const SettingsUI = {
           area.addEventListener('wheel', stop, { passive: true });
           area.addEventListener('pointerdown', stop);
           area.addEventListener('keydown', stop);
-          setTimeout(stop, 1500);
+          // Settled a moment after the last section is in, not while they still come.
+          const settle = () => setTimeout(() => (mgr && mgr._settingsRelease ? settle() : stop()), 1500);
+          settle();
         }
         el.classList.remove('settings-anchor-flash');
         void el.offsetWidth; // restart the animation if it was already running

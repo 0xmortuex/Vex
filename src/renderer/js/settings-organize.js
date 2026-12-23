@@ -313,6 +313,7 @@ const SettingsOrganize = {
     if (!root) return null;
     // Our own changes must not wake the watcher.
     if (this._watcher) this._watcher.disconnect();
+    clearTimeout(this._timer);   // what it waited to do is done here
     const out = { folded: this.fold(root), radios: this.radios(root), more: this.more(root) };
     this._watch(root);
     return out;
@@ -323,10 +324,13 @@ const SettingsOrganize = {
   _watch(root) {
     if (typeof MutationObserver === 'undefined') return;
     if (!this._watcher) {
-      this._watcher = new MutationObserver(() => {
+      const hidden = () => typeof VexSettingsGroups !== 'undefined' && VexSettingsGroups.waitForShown('organize', soon);
+      const soon = () => {
+        if (hidden()) return;
         clearTimeout(this._timer);
-        this._timer = setTimeout(() => this.apply(root), 150);
-      });
+        this._timer = setTimeout(() => { if (!hidden()) this.apply(root); }, 150);
+      };
+      this._watcher = new MutationObserver(soon);
     }
     this._watcher.observe(root, { childList: true, subtree: true });
   },

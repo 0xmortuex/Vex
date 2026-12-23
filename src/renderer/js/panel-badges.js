@@ -56,6 +56,12 @@ const PanelBadges = {
     if (typeof AttentionInbox !== 'undefined') AttentionInbox.refresh();
   },
 
+  // The title a panel last announced. Asking stops the window until main answers, so only a page that has announced none is asked, once.
+  _titleOf(wv) {
+    if (typeof wv._vexTitle !== 'string') wv._vexTitle = wv.getTitle();
+    return wv._vexTitle;
+  },
+
   sweep() {
     try {
       if (typeof SidebarManager === 'undefined' || !SidebarManager.panelWebviews) return;
@@ -66,10 +72,8 @@ const PanelBadges = {
       Object.keys(SidebarManager.panelWebviews).forEach(panel => {
         const wv = SidebarManager.panelWebviews[panel];
         let title = '';
-        try { title = (wv && typeof wv.getTitle === 'function') ? wv.getTitle() : ''; } catch {}
-        let url = '';
-        try { url = (wv && typeof wv.getURL === 'function') ? wv.getURL() : ''; } catch { /* vex-allow-empty-catch: getURL throws until the webview is attached; the title is then read without the Gmail form */ }
-        const n = this._unreadFromTitle(title, panel, url);
+        try { title = (wv && typeof wv.getTitle === 'function') ? this._titleOf(wv) : ''; } catch {}
+        const n = this._unreadFromTitle(title, panel, window.vexKnownUrl(wv));
         this._setBadge(panel, n);
         counts[panel] = n;
         total += n;
@@ -96,6 +100,10 @@ const PanelBadges = {
 
 if (typeof window !== 'undefined') {
   window.PanelBadges = PanelBadges;
+  // <webview> events do not bubble, but pass through the document on the way down.
+  document.addEventListener('page-title-updated', (e) => { e.target._vexTitle = e.title; }, true);
+  // A page whose title is the one it had before (a reload) may announce nothing: it is asked again.
+  document.addEventListener('did-navigate', (e) => { e.target._vexTitle = null; }, true);
   const boot = () => { try { PanelBadges.start(); } catch {} };
   if (document.readyState !== 'loading') setTimeout(boot, 1500);
   else document.addEventListener('DOMContentLoaded', () => setTimeout(boot, 1500));

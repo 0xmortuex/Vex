@@ -53,6 +53,21 @@ const FeatureLibrary = {
     return list;
   },
 
+  // The first five entries of an area: a card names four beside its own.
+  _areas: null,
+  _area(cat) {
+    const items = VexFeatures.ITEMS || [];
+    if (!this._areas || this._areas.items !== items || this._areas.size !== items.length) {
+      const first = new Map();
+      for (const f of items) {
+        if (!first.has(f.cat)) first.set(f.cat, []);
+        if (first.get(f.cat).length < 5) first.get(f.cat).push(f);
+      }
+      this._areas = { items, size: items.length, first };
+    }
+    return this._areas.first.get(cat) || [];
+  },
+
   // What one feature's card says, as data — so a test can read it without a
   // DOM, and so the same words can go to the AI.
   card(f) {
@@ -67,8 +82,8 @@ const FeatureLibrary = {
     if (f.manual && !where.length) where.push('Something you do with the mouse or the keyboard, not a command');
     const steps = (typeof VexGuide !== 'undefined') ? VexGuide.steps(f) : [];
     const actions = VexFeatures.actions(f);
-    const near = (VexFeatures.ITEMS || [])
-      .filter(o => o.cat === f.cat && o.id !== f.id)
+    const near = this._area(f.cat)
+      .filter(o => o.id !== f.id)
       .slice(0, 4)
       .map(o => VexFeatures.nameOf(o));
     return {
@@ -133,27 +148,25 @@ const FeatureLibrary = {
     this._drawNever(host);
     this._drawViews(host);
     this._drawCats(host);
-    this._drawList(host);
-    // The longer paragraphs (js/feature-details.js, ~46 KB) load the first
-    // time the Library is opened, not at every start; the cards are drawn
-    // again once they are here.
-    if (typeof FeatureDetails === 'undefined') {
-      this._details().then(() => { if (host.isConnected) this._drawList(host); })
-        .catch(err => window.showToast?.('The feature descriptions could not load: ' + ((err && err.message) || err), 'error'));
-    }
-    // "Did you know?" is a category of its own; its chip appears once its questions are here.
-    if (typeof FeatureFaq === 'undefined') {
-      this._faqData().then(() => { if (host.isConnected) { this._drawCats(host); this._drawList(host); } })
-        .catch(err => window.showToast?.('The questions could not load: ' + ((err && err.message) || err), 'error'));
-    }
-    // The front door (twelve intents) loads with its Turkish the first time the Library opens; until it is here the
-    // areas are shown, and the tiles replace them unless the person already chose "By area".
-    if (typeof FeatureIntents === 'undefined') {
-      this._intentData().then(() => { if (host.isConnected) { this._drawViews(host); this._drawCats(host); this._drawList(host); } })
-        .catch(err => window.showToast?.('The list of things you can do could not load: ' + ((err && err.message) || err), 'error'));
-    }
+    // Three files load the first time the Library is opened, not at every start: the longer paragraphs (js/feature-details.js, ~46 KB),
+    // the "Did you know?" questions, whose chip appears with them, and the front door (twelve intents) with its Turkish. The list is drawn
+    // once, when all three are in or have said why not: the whole catalogue drawn once for each held the window.
+    const late = [];
+    if (typeof FeatureDetails === 'undefined') late.push(this._details().catch(err => window.showToast?.('The feature descriptions could not load: ' + ((err && err.message) || err), 'error')));
+    if (typeof FeatureFaq === 'undefined') late.push(this._faqData().catch(err => window.showToast?.('The questions could not load: ' + ((err && err.message) || err), 'error')));
+    if (typeof FeatureIntents === 'undefined') late.push(this._intentData().catch(err => window.showToast?.('The list of things you can do could not load: ' + ((err && err.message) || err), 'error')));
+    // With no loader nothing more will come.
+    if (!late.length || !window.VexLazy) { this._drawList(host); this._drawn = Promise.resolve(); return host; }
+    this._drawn = Promise.all(late).then(() => {
+      if (!host.isConnected) return;
+      this._drawViews(host);
+      this._drawCats(host);
+      this._drawList(host);
+    });
     return host;
   },
+  // Settled once the list render() started is on the page.
+  _drawn: Promise.resolve(),
 
   _details() {
     if (typeof FeatureDetails !== 'undefined') return Promise.resolve(true);
@@ -218,7 +231,7 @@ const FeatureLibrary = {
       <div class="flib-ask-answer">
         <div class="flib-ask-headline">${this._esc(a.headline)}</div>
         ${a.steps.length ? `<ol class="flib-ask-steps">${a.steps.map(s => `<li>${this._esc(s)}</li>`).join('')}</ol>` : ''}
-        ${a.items.map(f => this._cardHtml(this.card(f))).join('')}
+        ${a.items.map(f => this._cardHtml(f)).join('')}
         <div class="flib-ask-more">
           <button class="flib-btn" data-ask-ai type="button">${a.items.length ? 'Ask the AI as well' : 'Ask the AI'}</button>
           <span>The AI is given Vex’s own feature list, so it answers about what is really here.</span>
@@ -268,9 +281,9 @@ const FeatureLibrary = {
       const out = host.querySelector('#flib-ask-out');
       const f = VexFeatures.get(b.dataset.jump);
       if (!out || !f) return;
-      out.innerHTML = `<div class="flib-ask-answer">${this._cardHtml(this.card(f))}</div>`;
+      out.innerHTML = `<div class="flib-ask-answer">${this._cardHtml(f)}</div>`;
       this._wireCards(out);
-      out.querySelector('.flib-card').classList.add('open');
+      this._toggleCard(out.querySelector('.flib-card'), true);
     }));
   },
 
@@ -363,7 +376,7 @@ const FeatureLibrary = {
         <div class="flib-group-name" role="heading" aria-level="2" id="flib-intent-h" tabindex="-1"><span>${this._esc(intent.name)}</span> <span class="flib-count">${items.length}</span></div>
         <div class="flib-group-blurb">${this._esc(intent.blurb)}</div>
       </div>
-      ${shown.map(f => this._cardHtml(this.card(f))).join('')}
+      ${shown.map(f => this._cardHtml(f)).join('')}
       ${items.length > shown.length ? `<div class="flib-showall"><button type="button" class="flib-btn" data-show-all><span>Show all</span> <span>${items.length}</span></button></div>` : ''}`;
     this._wireCards(list);
     list.querySelector('[data-intent-back]').addEventListener('click', () => {
@@ -421,7 +434,7 @@ const FeatureLibrary = {
     // own GROUPS), because fifty-four things under one heading is not an
     // answer to "where is it".
     if (this._query) {
-      list.innerHTML = faqBlock + (faqHits.length ? `<div class="flib-group"><div class="flib-group-name" role="heading" aria-level="2">Everything Vex does</div></div>` : '') + items.map(f => this._cardHtml(this.card(f))).join('');
+      list.innerHTML = faqBlock + (faqHits.length ? `<div class="flib-group"><div class="flib-group-name" role="heading" aria-level="2">Everything Vex does</div></div>` : '') + items.map(f => this._cardHtml(f)).join('');
     } else {
       const cats = (VexFeatures.CATS || []).filter(c => !cat || c.id === cat);
       list.innerHTML = cats.map(cat => {
@@ -434,7 +447,7 @@ const FeatureLibrary = {
           </div>
           ${shelves.map(shelf => `
             ${shelf.name ? `<div class="flib-shelf">${this._esc(shelf.name)} <span>${shelf.items.length}</span></div>` : ''}
-            ${shelf.items.map(f => this._cardHtml(this.card(f))).join('')}`).join('')}`;
+            ${shelf.items.map(f => this._cardHtml(f)).join('')}`).join('')}`;
       }).join('');
     }
     this._wireCards(list);
@@ -543,11 +556,21 @@ const FeatureLibrary = {
   // Cards behave the same wherever they are drawn: in the list, or in an answer.
   _wireCards(root) {
     root.querySelectorAll('[data-open-card]').forEach(b => b.addEventListener('click', () => {
-      b.closest('.flib-card').classList.toggle('open');
+      const card = b.closest('.flib-card');
+      this._toggleCard(card, !card.classList.contains('open'));
     }));
-    root.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); this.open(b.dataset.id, b.dataset.act); }));
-    root.querySelectorAll('[data-ask]').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); this.ask(b.dataset.ask); }));
     root.querySelectorAll('[data-feature-enable]').forEach(b => b.addEventListener('click', () => this.enableFeature(b.dataset.featureEnable, b)));
+  },
+
+  // What a card opens to is written the first time it is opened: written with the list, it was most of the list's 20,000 elements.
+  _toggleCard(card, on) {
+    const more = card.querySelector('.flib-more');
+    if (on && !more.childElementCount) {
+      more.innerHTML = this._moreHtml(this.card(VexFeatures.get(card.dataset.id)));
+      more.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); this.open(b.dataset.id, b.dataset.act); }));
+      more.querySelectorAll('[data-ask]').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); this.ask(b.dataset.ask); }));
+    }
+    card.classList.toggle('open', on);
   },
 
   async enableFeature(id, button) {
@@ -561,16 +584,17 @@ const FeatureLibrary = {
       }
       const card = button?.closest('.flib-card');
       if (card) {
-        const holder = document.createElement('div'); holder.innerHTML = this._cardHtml(this.card(f));
+        const holder = document.createElement('div'); holder.innerHTML = this._cardHtml(f);
         const replacement = holder.firstElementChild;
-        replacement.classList.toggle('open', card.classList.contains('open'));
+        this._toggleCard(replacement, card.classList.contains('open'));
         card.replaceWith(replacement); this._wireCards(replacement);
       }
     } catch (err) { window.showToast?.('Could not turn this feature on: ' + err.message, 'error'); }
     finally { if (button?.isConnected) button.disabled = false; }
   },
 
-  _cardHtml(c) {
+  _cardHtml(f) {
+    const c = { id: f.id, name: VexFeatures.nameOf(f), keys: VexFeatures.keysOf(f), what: f.what, off: VexFeatures.offState(f) };
     return `
       <div class="flib-card" data-id="${this._esc(c.id)}">
         <button class="flib-head" data-open-card type="button">
@@ -580,7 +604,12 @@ const FeatureLibrary = {
         </button>
         <div class="flib-what">${this._esc(c.what)}</div>
         ${c.off ? `<div class="flib-state">${this._esc(c.off.reason)} <button type="button" class="flib-btn" data-feature-enable="${this._esc(c.id)}">Turn on</button></div>` : ''}
-        <div class="flib-more">
+        <div class="flib-more"></div>
+      </div>`;
+  },
+
+  _moreHtml(c) {
+    return `
           ${c.detail ? `<p class="flib-detail">${this._esc(c.detail)}</p>` : ''}
           ${c.where.length ? `<div class="flib-sub">Where it lives</div><ul>${c.where.map(w => `<li>${this._esc(w)}</li>`).join('')}</ul>` : ''}
           ${c.steps.length ? `<div class="flib-sub">What to do</div><ol>${c.steps.map(s => `<li>${this._esc(s)}</li>`).join('')}</ol>` : ''}
@@ -590,9 +619,7 @@ const FeatureLibrary = {
           <div class="flib-acts">
             ${c.actions.map((a, i) => `<button data-act="${this._esc(a.act)}" data-id="${this._esc(c.id)}" class="flib-btn${i === 0 ? ' primary' : ''}" type="button">${this._esc(a.label)}</button>`).join('')}
             <button data-ask="${this._esc(c.id)}" class="flib-btn" type="button">Ask Vex about this</button>
-          </div>
-        </div>
-      </div>`;
+          </div>`;
   },
 
   // ---- The three buttons ---------------------------------------------------
@@ -687,10 +714,10 @@ const FeatureLibrary = {
     this._cat = null;
     if (typeof SidebarManager !== 'undefined') SidebarManager.openPanel('library');
     if (typeof ReadLater !== 'undefined') ReadLater.showTab?.('features');
-    setTimeout(() => {
+    this._drawn.then(() => setTimeout(() => {
       const card = document.querySelector(`.flib-card[data-id="${CSS.escape(String(id))}"]`);
-      if (card) { card.classList.add('open'); card.scrollIntoView({ block: 'center' }); }
-    }, 150);
+      if (card) { this._toggleCard(card, true); card.scrollIntoView({ block: 'center' }); }
+    }, 150));
   },
 };
 

@@ -131,9 +131,7 @@ const WebviewManager = {
 
   // Whether this webview shows Vex's own video and sound player now.
   mediaPage(webview) {
-    let url;
-    try { url = webview.getURL(); } catch { return false; }   // not attached yet
-    return !!this.mediaOriginal(url);
+    return !!this.mediaOriginal(window.vexKnownUrl(webview));
   },
 
   // === Vex's own image viewer (main/image-viewer.js, pages in src/renderer/image-viewer) ==============
@@ -259,9 +257,7 @@ const WebviewManager = {
   },
   // Whether this webview shows Vex's own document viewer now.
   docPage(webview) {
-    let url;
-    try { url = webview.getURL(); } catch (err) { return false; }   // not attached yet
-    return !!this.docOriginal(url);
+    return !!this.docOriginal(window.vexKnownUrl(webview));
   },
   sendDocTheme(webview) {
     try { webview.send('docview:theme', this.docThemePayload()); }
@@ -366,9 +362,7 @@ const WebviewManager = {
   },
   // Whether this webview shows Vex's own PDF viewer now.
   pdfPage(webview) {
-    let url;
-    try { url = webview.getURL(); } catch (err) { return false; }   // not attached yet
-    return !!this.pdfOriginal(url);
+    return !!this.pdfOriginal(window.vexKnownUrl(webview));
   },
   sendPdfTheme(webview) {
     try { webview.send('pdfview:theme', this.pdfThemePayload()); }
@@ -499,8 +493,10 @@ const WebviewManager = {
 
     // Events
     // A load whose "stopped" event never came left the spinner over the page and the toolbar on Stop for good (seen on a page that kept a
-    // request open after it had drawn): the page asks again whether it is still loading, and if it says no the state is cleared.
+    // request open after it had drawn): after 8 s the page is sent an empty script, which main hands over only once the page has stopped
+    // loading, so any answer (a refusal too) clears the state. isLoading() would stop the window each time it asked.
     let loadWatch = null;
+    let loadRound = 0;
     const clearLoading = () => {
       clearTimeout(loadWatch);
       loadWatch = null;
@@ -511,14 +507,9 @@ const WebviewManager = {
       TabManager.updateTab(tab.id, { loading: true });
       container.classList.add('wv-loading');
       clearTimeout(loadWatch);
-      const ask = (round) => {
-        loadWatch = null;
-        let still = true;
-        try { still = typeof webview.isLoading === 'function' ? webview.isLoading() : true; } catch { still = false; }   // a guest that is gone is not loading
-        if (!still) { clearLoading(); return; }
-        if (round < 40) loadWatch = setTimeout(() => ask(round + 1), 5000);   // up to about 3 minutes; a page that really is loading keeps its spinner
-      };
-      loadWatch = setTimeout(() => ask(0), 8000);
+      const round = ++loadRound;
+      const over = () => { if (round === loadRound) clearLoading(); };   // not for a load that began since
+      loadWatch = setTimeout(() => { Promise.resolve().then(() => webview.executeJavaScript('0')).then(over, over); }, 8000);
     });
 
     // Whether the page in front is an error page, for the padlock
@@ -552,9 +543,7 @@ const WebviewManager = {
     // has a pointer over it; a new page starts with no link under it.
     onWebview('update-target-url', (e) => {
       if (typeof VexLinkBar === 'undefined' || tab.id !== TabManager.activeTabId) return;
-      let page = '';
-      try { page = webview.getURL(); } catch { /* vex-allow-empty-catch: not attached yet, so there is no page address to compare with */ }
-      VexLinkBar.update(e.url, tab.id, page);
+      VexLinkBar.update(e.url, tab.id, window.vexKnownUrl(webview));
     });
     onWebview('did-start-navigation', (e) => {
       if (e.isMainFrame !== false && !e.isInPlace && typeof VexLinkBar !== 'undefined' && tab.id === TabManager.activeTabId) VexLinkBar.hide();
@@ -572,7 +561,7 @@ const WebviewManager = {
 
       // Leak Canary: warn if a saved email of yours is pre-filled on a site that
       // isn't where you saved it (a tracker leak). Best-effort, throttled inside.
-      try { window.LeakCanary && window.LeakCanary.check(webview, webview.getURL && webview.getURL()); } catch {}
+      try { window.LeakCanary && window.LeakCanary.check(webview, window.vexKnownUrl(webview)); } catch {}
 
       // === "Notifications are blocked" ====================================
       //
@@ -656,7 +645,7 @@ const WebviewManager = {
 
       // Apply saved zoom for this domain
       try {
-        const url = webview.getURL();
+        const url = window.vexKnownUrl(webview);
         if (url && !url.startsWith('about:') && !url.startsWith('file:')) {
           const host = new URL(url).hostname;
           const zooms = JSON.parse(localStorage.getItem('vex.zooms') || '{}');
@@ -673,7 +662,7 @@ const WebviewManager = {
       // still forces it everywhere for backward compat). Toggle per site from the
       // page right-click menu; the choice persists in 'vex.forceDarkHosts'.
       try {
-        if (this._shouldForceDark(webview.getURL && webview.getURL())) this._applyForceDark(webview);
+        if (this._shouldForceDark(window.vexKnownUrl(webview))) this._applyForceDark(webview);
       } catch {}
 
       // Phase 12: Queue most-recent history entry for AI indexing
@@ -772,7 +761,7 @@ const WebviewManager = {
     // autofills on in-page navigation so they still trigger.
     onWebview('did-navigate-in-page', () => {
       try {
-        const u = webview.getURL();
+        const u = window.vexKnownUrl(webview);   // only where to look: both ask the page itself before they fill
         if (typeof TotpAutofill !== 'undefined' && u) TotpAutofill.autofill(webview, u);
         if (typeof EmailCodeAutofill !== 'undefined' && u) EmailCodeAutofill.tryFill(webview, u);
       } catch {}
@@ -784,12 +773,14 @@ const WebviewManager = {
       try {
         // Vex's own start page only: Today, the tabs from your devices and
         // the theme went to any file named renderer/start.html (audit SE6).
-        if (_isTrustedStartPage(webview.getURL())) {
+        // The known address only passes over other pages; one that may be it is asked itself.
+        const page = _isTrustedStartPage(window.vexKnownUrl(webview)) ? webview.getURL() : '';
+        if (_isTrustedStartPage(page)) {
           const gs =(window.VexGuiStyle && VexGuiStyle.get()) || 'classic';
           webview.executeJavaScript(`document.documentElement.setAttribute('data-gui-style', ${JSON.stringify(gs)})`).catch(() => {});
           // The colour theme, in case it changed while this page was loading
           // (Light and dark switches by itself): a no-op when it already matches.
-          if (typeof ThemeManager !== 'undefined' && !/^vex:/i.test(webview.getURL())) {
+          if (typeof ThemeManager !== 'undefined' && !/^vex:/i.test(page)) {
             webview.executeJavaScript(ThemeManager.startPageThemeJs(ThemeManager.getCurrentTheme()))
               .catch(err => console.error('[ThemeManager] New Tab theme at load failed:', err && err.message));
           }
@@ -1076,7 +1067,7 @@ const WebviewManager = {
     });
     // A full load, once the page is there to be talked to (js/sponsor-skip.js).
     onWebview('did-finish-load', () => {
-      try { document.dispatchEvent(new CustomEvent('vex:tab-navigated', { detail: { tabId: tab.id, url: webview.getURL(), failed: !!tab._loadFailed } })); }
+      try { document.dispatchEvent(new CustomEvent('vex:tab-navigated', { detail: { tabId: tab.id, url: window.vexKnownUrl(webview), failed: !!tab._loadFailed } })); }
       catch (err) { window.VexProblems?.note('Tabs', 'Could not announce a page load', err); }
     });
 
@@ -2697,8 +2688,7 @@ const WebviewManager = {
   // reads of such a page (executeJavaScript) are refused there.
   scriptsOffIn(webview) {
     if (webview && webview._noScripts) return true;
-    let url = '';
-    try { url = webview.getURL() || ''; } catch { return false; }
+    const url = window.vexKnownUrl(webview);
     return !!(window.SiteRulesUI && typeof SiteRulesUI.scriptsOff === 'function' && SiteRulesUI.scriptsOff(url));
   },
 
@@ -2710,8 +2700,7 @@ const WebviewManager = {
   // answers yes only for a saved Allow).
   async _letSitesAsk(webview, { mediaOnly = false } = {}) {
     if (!window.vex || typeof window.vex.permissionsListForPage !== 'function') return false;
-    let url = '';
-    try { url = webview.getURL() || ''; } catch { return false; }
+    const url = window.vexKnownUrl(webview);
     if (!/^https?:/i.test(url)) return false;
     // Nothing can be asked of a page whose scripts are switched off.
     if (window.SiteRulesUI && typeof SiteRulesUI.scriptsOff === 'function' && SiteRulesUI.scriptsOff(url)) return false;

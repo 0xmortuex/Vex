@@ -16041,12 +16041,17 @@ const VexI18nUI = {
     },
   },
 
+  _read: { raw: null, lang: 'en' },
   // The language in force. 'en' means "leave everything alone".
   locale() {
     try {
       let v = localStorage.getItem('vex.lang') || 'en';
+      // Asked thousands of times while Settings is drawn, and parsing an unquoted value fails each time: 270 ms of an open.
+      if (v === this._read.raw) return this._read.lang;
+      const raw = v;
       try { v = JSON.parse(v); } catch { /* stored unquoted */ }
-      return this.TABLE[v] ? v : 'en';
+      this._read = { raw, lang: this.TABLE[v] ? v : 'en' };
+      return this._read.lang;
     } catch { return 'en'; }
   },
 
@@ -16316,6 +16321,19 @@ const VexI18nUI = {
     return el.textContent;
   },
 
+  // A panel that is not shown (js/sidebar.js hides it with display: none) is left alone: closed Settings alone is 22,000 elements, gone
+  // through at every tab change. Showing a panel announces vex:panel-changed, and the pass after that reaches it before it is painted.
+  _inHiddenPanel(el) {
+    const panel = el.closest('#panels-container > .panel');
+    return !!panel && panel.style.display === 'none';
+  },
+  // Every element under `root`, without what is inside a web page or a hidden panel.
+  _each(root, fn) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT, (el) => (
+      el.tagName === 'WEBVIEW' || (el.classList.contains('panel') && this._inHiddenPanel(el)) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT));
+    for (let el = walker.nextNode(); el; el = walker.nextNode()) fn(el);
+  },
+
   // Translate the chrome. Safe to call as often as you like: an element that
   // has already been translated carries its English original and is skipped.
   apply(root) {
@@ -16333,9 +16351,9 @@ const VexI18nUI = {
     for (const sel of this.SCOPES) {
       scope.querySelectorAll(sel).forEach((container) => {
         // Never reach into a page: a <webview> is somebody else's document.
-        if (container.closest && container.closest('webview')) return;
-        container.querySelectorAll('*').forEach((el) => {
-          if (seen.has(el) || el.tagName === 'WEBVIEW' || el.closest('webview')) return;
+        if (container.closest && (container.closest('webview') || this._inHiddenPanel(container))) return;
+        this._each(container, (el) => {
+          if (seen.has(el)) return;
           seen.add(el);
           if (this.translateEl(el, lang)) n++;
         });
@@ -16381,7 +16399,7 @@ const VexI18nUI = {
   _translateTree(root, lang) {
     if (!root || root.nodeType !== 1 || root.tagName === 'WEBVIEW' || (root.closest && root.closest('webview'))) return 0;
     let n = this.translateEl(root, lang) ? 1 : 0;
-    root.querySelectorAll('*').forEach((el) => { if (el.tagName !== 'WEBVIEW' && this.translateEl(el, lang)) n++; });
+    this._each(root, (el) => { if (this.translateEl(el, lang)) n++; });
     return n;
   },
   _watchDrawn() {
@@ -16403,7 +16421,7 @@ const VexI18nUI = {
         if (el.querySelectorAll) el.querySelectorAll(attrSel).forEach((part) => this._translateAttrsOf(part, lang));
       }
       for (const el of roots) {
-        if (!el.isConnected) continue;
+        if (!el.isConnected || this._inHiddenPanel(el)) continue;
         try { this._translateTree(el, lang); } catch (err) { console.warn('[i18n] drawn text could not be translated:', err && err.message); }
       }
     };

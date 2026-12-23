@@ -155,7 +155,7 @@ describe('crash-proof tabs: what the page script takes', () => {
 
 describe('crash-proof tabs: sampling and policy', () => {
   it('samples only tabs the tab policy allows, and sends empty snapshots too', async () => {
-    const wvFor = (cap) => ({ isLoading: () => false, executeJavaScript: vi.fn(async () => cap), getAttribute: () => 'persist:main' });
+    const wvFor = (cap) => ({ _attached: true, executeJavaScript: vi.fn(async () => cap), getAttribute: () => 'persist:main' });
     const normal = wvFor({ scroll: { x: 0, y: 400 }, fields: [] });
     const priv = wvFor({ scroll: { x: 0, y: 900 }, fields: [] });
     globalThis.TabManager = { tabs: [{ id: 't1', url: 'https://a.example/x#h', partition: 'persist:main' }, { id: 't2', url: 'https://secret.example/', partition: 'tor-1' }] };
@@ -171,7 +171,7 @@ describe('crash-proof tabs: sampling and policy', () => {
   });
 
   it('puts a saved snapshot back into its restored page once, then samples it', async () => {
-    const wv = { isLoading: () => false, executeJavaScript: vi.fn(async (code) => (/vexSnapshotApply/.test(code) ? { fields: 1, scrolled: true } : { scroll: { x: 0, y: 0 }, fields: [] })), getAttribute: () => 'persist:main' };
+    const wv = { _attached: true, executeJavaScript: vi.fn(async (code) => (/vexSnapshotApply/.test(code) ? { fields: 1, scrolled: true } : { scroll: { x: 0, y: 0 }, fields: [] })), getAttribute: () => 'persist:main' };
     globalThis.TabManager = { tabs: [{ id: 't9', url: 'https://a.example/x', title: 'A page' }] };
     globalThis.WebviewManager = { webviews: new Map([['t9', wv]]) };
     window.VexTabPolicy = { canPersist: () => true, canReadWebview: () => true };

@@ -91,7 +91,8 @@ const TabSnapshots = {
   key(url) { try { const u = new URL(String(url)); if (u.protocol !== 'https:' && u.protocol !== 'http:') return null; u.hash = ''; return u.toString(); } catch { return null; } },
 
   _withTimeout(p, ms) { return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('the page did not answer')), ms))]); },
-  _wvReady(wv) { try { return !!wv && !wv.isLoading(); } catch { return false; } },
+  // As the tab's own events say (js/webview.js): isLoading() stops the window until main answers.
+  _ready(tab, wv) { return !!wv._attached && !tab.loading; },
 
   // Which tabs may be sampled right now, with their live page.
   _candidates() {
@@ -135,7 +136,7 @@ const TabSnapshots = {
   async _applyPending() {
     if (!this._restore || !this._restore.length) return;
     for (const { tab, wv } of this._candidates()) {
-      if (!this._wvReady(wv)) continue;
+      if (!this._ready(tab, wv)) continue;
       const k = this.key(tab.url);
       const at = this._restore.findIndex(e => e.url === k);
       if (at < 0) continue;
@@ -167,7 +168,7 @@ const TabSnapshots = {
         const k = this.key(tab.url);
         // Not before its old snapshot has been given its chance, and not
         // while the page is still loading (it would read an empty form).
-        if (!k || waiting.has(k) || !this._wvReady(wv)) continue;
+        if (!k || waiting.has(k) || !this._ready(tab, wv)) continue;
         try {
           const cap = await this._withTimeout(wv.executeJavaScript('(' + vexSnapshotCapture.toString() + ')(' + JSON.stringify({ forms }) + ')', false), 2000);
           // Sent even when empty: a form that was sent or cleared must replace

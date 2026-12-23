@@ -6,6 +6,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 globalThis.VexJobs = { every: vi.fn(() => 1) };
+require('../../src/renderer/js/vex-utils.js');
 require('../../src/renderer/js/panel-badges.js');
 const PanelBadges = window.PanelBadges;
 

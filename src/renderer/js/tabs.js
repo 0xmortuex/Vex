@@ -2586,7 +2586,8 @@ const TabManager = {
     this.persistTabs();
   },
 
-  wakeTab(id) {
+  // draw: false: the caller draws the strip and saves the tabs itself, once (wakeAllTabs).
+  wakeTab(id, { draw = true } = {}) {
     const tab = this.tabs.find(t => t.id === id);
     if (!tab || !tab.sleeping) return;
 
@@ -2617,6 +2618,7 @@ const TabManager = {
 
     const el = document.querySelector(`.tab-item[data-tab-id="${id}"]`);
     if (el) el.classList.remove('sleeping');
+    if (!draw) return;
     if (typeof HorizontalTabs !== 'undefined') HorizontalTabs.render?.();
 
     this.persistTabs();
@@ -2730,10 +2732,20 @@ const TabManager = {
     return Promise.all(jobs);
   },
 
-  wakeAllTabs() {
-    this.tabs.forEach(t => {
-      if (t.sleeping) this.wakeTab(t.id);
-    });
+  // One at a time with a frame between: every page made at once held the window, its X and minimize included.
+  // A timer, not an animation frame, which does not come while Vex is minimized.
+  async wakeAllTabs() {
+    const asleep = this.tabs.filter(t => t.sleeping).map(t => t.id);
+    if (!asleep.length) return;
+    try {
+      for (const id of asleep) {
+        this.wakeTab(id, { draw: false });
+        await new Promise(r => setTimeout(r, 16));
+      }
+    } finally {
+      if (typeof HorizontalTabs !== 'undefined') HorizontalTabs.render?.();
+      this.persistTabs();
+    }
   },
 
   // === Auto-Sleep ===

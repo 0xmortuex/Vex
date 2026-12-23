@@ -472,7 +472,7 @@ const Toolbox = {
     // Put the scroll back, now there is a list to scroll.
     if (restore && restore.scroll) {
       const list = m.querySelector('#tb-list');
-      if (list) list.scrollTop = restore.scroll;
+      if (list) { this._realHeights(list); list.scrollTop = restore.scroll; }
     }
     search.focus();
   },
@@ -498,7 +498,8 @@ const Toolbox = {
 
   // `iconHtml` is markup (an <svg> from VexIcons, or escaped typographic text),
   // not a plain glyph — build it with iconMarkup() rather than passing a string.
-  _card(label, iconHtml, desc, onClick, favId) {
+  // `starred`: the list reads the favourites once for all its cards.
+  _card(label, iconHtml, desc, onClick, favId, starred) {
     const b = document.createElement('button');
     b.className = 'tb-tool';
     b.style.cssText = "position:relative;text-align:left;padding:11px 12px;background:var(--bg);border:1px solid var(--border);border-radius:10px;cursor:pointer;font-family:'Outfit',sans-serif;min-width:0";
@@ -515,18 +516,17 @@ const Toolbox = {
       star.className = 'tb-fav';
       star.setAttribute('role', 'button');
       star.setAttribute('tabindex', '0');
-      const paint = () => {
-        const on = this.isFavourite(favId);
+      const paint = (on) => {
         star.title = on ? 'Remove from favourites' : 'Add to favourites';
         star.style.cssText = 'position:absolute;top:8px;right:8px;display:inline-flex;line-height:0;color:' + (on ? 'var(--primary)' : 'var(--text-muted)') + ';opacity:' + (on ? '1' : '0.45');
         star.innerHTML = this._svg('star', 13);
       };
-      paint();
+      paint(starred);
       const toggle = (e) => {
         e.stopPropagation();
         e.preventDefault();
         if (!this.toggleFavourite(favId)) { window.showToast?.('Could not save that favourite', 'error'); return; }
-        paint();
+        paint(this.isFavourite(favId));
         const m = document.getElementById('vex-toolbox');
         if (m && m.__tbState) { this._paintFamilies(m, m.__tbState); this._paintList(m, m.__tbState); }
       };
@@ -542,20 +542,25 @@ const Toolbox = {
     h.style.cssText = 'margin:14px 0 8px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);font-weight:700';
     h.textContent = title;
     const g = document.createElement('div');
-    g.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px';
+    // A section out of view is not laid out; its height is guessed at three cards a row until it has been seen. The padding, taken back by
+    // the margin, keeps a focus ring at the edge from being cut off.
+    g.className = 'tb-section';
+    g.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;padding:6px;margin:-6px;content-visibility:auto;contain-intrinsic-height:auto ' + (Math.ceil(cards.length / 3) * 102 - 8) + 'px';
     g.append(...cards);
     list.append(h, g);
   },
 
   _paintList(m, state) {
     const list = m.querySelector('#tb-list');
+    const scrolled = list.childElementCount > 0 && list.scrollTop > 0;
     list.innerHTML = '';
+    const favourites = this.favourites();
     if (m.__tbJob && m.__tbJob.childElementCount && !state.q && (state.fam === 'all' || state.fam === 'job')) list.appendChild(m.__tbJob);
     const toolCard = (t) => this._card(t.name, this.iconMarkup(t), t.desc, () => {
       this._rememberLauncher(m, state);
       m.remove();
       this.openTool(t.id);
-    }, t.id);
+    }, t.id, favourites.includes(t.id));
     const all = this.all().filter(t => this._matches(t, state.q));
     const enabled = this.enabledIds() || [];
     let shown = 0;
@@ -585,9 +590,7 @@ const Toolbox = {
     // Starred tools come first, in every view except an explicit family
     // filter, because putting them anywhere else defeats the star.
     const favs = () => {
-      const ids = this.favourites();
-      if (!ids.length) return 0;
-      const picked = ids.map(id => all.find(t => t.id === id)).filter(Boolean);
+      const picked = favourites.map(id => all.find(t => t.id === id)).filter(Boolean);
       if (!picked.length) return 0;
       this._section(list, 'Favourites', picked.map(toolCard));
       return picked.length;
@@ -595,7 +598,7 @@ const Toolbox = {
     // The tools opened most recently, after favourites: the third leg beside
     // stars and remembered inputs.
     const recent = () => {
-      const ids = this.recent().filter(id => !this.isFavourite(id));
+      const ids = this.recent().filter(id => !favourites.includes(id));
       const picked = ids.map(id => all.find(t => t.id === id)).filter(Boolean);
       if (!picked.length) return 0;
       this._section(list, 'Recent', picked.map(toolCard));
@@ -632,7 +635,10 @@ const Toolbox = {
       none.textContent = 'No tools match that.';
       list.appendChild(none);
     }
+    if (scrolled) this._realHeights(list);
   },
+  // A scroll position is only right with every section at its real height, not a guessed one.
+  _realHeights(list) { list.querySelectorAll('.tb-section').forEach((g) => { g.style.contentVisibility = 'visible'; }); },
 
   openTool(id) {
     if (!this._packsReady() && this._canLoadPacks()) {

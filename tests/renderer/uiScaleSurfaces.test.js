@@ -8,6 +8,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 
+require('../../src/renderer/js/vex-utils.js');
 require('../../src/renderer/js/vex-icons.js');
 globalThis.VexIcons = window.VexIcons;
 const { VexFonts } = require('../../src/renderer/js/fonts.js');

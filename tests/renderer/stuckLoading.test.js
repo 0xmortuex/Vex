@@ -22,14 +22,9 @@ describe('Stop', () => {
 describe('the loading watchdog', () => {
   const at = src.indexOf("onWebview('did-start-loading', () => {");
   const block = src.slice(src.indexOf('let loadWatch = null;'), at + 900);
-  it('asks the page again whether it is still loading, and clears the state when it says no', () => {
+  it('is behaviour tested in windowHolds.test.js, and never asks isLoading(), which stops the window', () => {
     expect(at).toBeGreaterThan(-1);
-    expect(block).toContain('webview.isLoading()');
-    expect(block).toContain('clearLoading()');
-    expect(block).toMatch(/setTimeout\(\(\) => ask\(0\), 8000\)/);
-  });
-  it('keeps the spinner for a page that really is still loading, but only for a bounded time', () => {
-    expect(block).toMatch(/round < 40/);
+    expect(block).not.toContain('webview.isLoading()');
   });
   it('the page\'s own stopped event goes through the same clearing, and cancels the watch', () => {
     expect(src).toContain("onWebview('did-stop-loading', () => { clearLoading(); });");

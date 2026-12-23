@@ -664,7 +664,7 @@ const SidebarManager = {
     const withEl = steps.filter(st => st[0]).map(st => ({ st, el: document.getElementById(st[0]) }));
     const placed = withEl.filter(x => x.el).sort((x, y) => (x.el.compareDocumentPosition(y.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)).map(x => x.st);
     const missing = withEl.filter(x => !x.el).map(x => x.st);   // their element is not on the page; each section says so itself
-    const queue = loose.concat(placed, missing);
+    const queue = loose.concat(placed, missing, typeof VexSettingsGroups !== 'undefined' ? VexSettingsGroups.steps() : []);
     const failed = (err) => { if (typeof VexProblems !== 'undefined') VexProblems.note('Settings', 'A section of Settings could not be shown', err); else console.error('[Settings]', err); };
     const still = () => run === this._settingsRun && (this.activePanel === 'settings' || this.sidePanel === 'settings');
     const frame = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (fn) => setTimeout(fn, 0);
@@ -1170,8 +1170,9 @@ const SidebarManager = {
     let usage = {};
     try { usage = JSON.parse(localStorage.getItem('vex.panelUsage') || '{}') || {}; } catch {}
     return Object.keys(this.panelWebviews).filter(name => {
-      if (name === this.activePanel || name === this.sidePanel || p.exempt.includes(name) || this.panelBusy(name)) return false;
-      return now - (Number(usage[name]) || 0) > p.minutes * 60000;
+      if (name === this.activePanel || name === this.sidePanel || p.exempt.includes(name)) return false;
+      // Last, and only for one that is due: whether it makes a sound stops the window until main answers.
+      return now - (Number(usage[name]) || 0) > p.minutes * 60000 && !this.panelBusy(name);
     });
   },
 

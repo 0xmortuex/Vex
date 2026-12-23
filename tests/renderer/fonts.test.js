@@ -7,6 +7,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 // Close buttons and ticks are VexIcons SVGs (sweep 2026-09-29).
+require('../../src/renderer/js/vex-utils.js');
 require('../../src/renderer/js/vex-icons.js');
 globalThis.VexIcons = window.VexIcons;
 const { VexFonts } = require('../../src/renderer/js/fonts.js');

@@ -169,7 +169,7 @@ describe('the Library\'s long descriptions', () => {
     expect(src('index.html')).not.toMatch(/<script src="js\/feature-details\.js"><\/script>/);
   });
 
-  it('load when the Library opens, and the cards are drawn again with them', async () => {
+  it('load when the Library opens, and a card opens with them', async () => {
     const { FeatureLibrary } = require('../../src/renderer/js/feature-library.js');
     const { VexFeatures } = require('../../src/renderer/js/feature-catalog.js');
     const { VexGuide } = require('../../src/renderer/js/vex-guide.js');
@@ -188,7 +188,8 @@ describe('the Library\'s long descriptions', () => {
       FeatureLibrary.render(host);
       expect(window.VexLazy.ensure).toHaveBeenCalledWith('js/feature-details.js');
       const detail = FeatureDetails['ai-panel'];
-      await flush();
+      await FeatureLibrary._drawn;
+      host.querySelector('.flib-card[data-id="ai-panel"] .flib-head').click();
       expect(host.textContent).toContain(detail.slice(0, 40));
     } finally {
       delete globalThis.FeatureDetails; delete window.VexLazy;

@@ -221,9 +221,7 @@ const VexFonts = {
     const css = this.startPageCss();
     let painted = 0;
     for (const wv of WebviewManager.webviews.values()) {
-      let url = '';
-      try { url = wv.getURL(); } catch { continue; }        // not attached yet; dom-ready paints it
-      if (!/start\.html/.test(url)) continue;
+      if (!/start\.html/.test(window.vexKnownUrl(wv))) continue;   // one not attached yet has no address; dom-ready paints it
       try { wv.executeJavaScript(this.pageScript(css) + ';' + this.scaleScript()); painted++; }
       catch (err) { console.warn('[fonts] could not paint a start page:', err && err.message); }
     }

@@ -117,11 +117,16 @@ const PanelState = {
   // ---- reading what the player published ------------------------------------------------------
   MEDIA_SCRIPT: '(() => { const m = navigator.mediaSession && navigator.mediaSession.metadata; return m ? { title: String(m.title || "").slice(0, 120), artist: String(m.artist || "").slice(0, 120) } : null; })()',
   async _pollPlaying(panel, wv, now) {
-    let audible = false;
-    try { audible = !!(wv && typeof wv.isCurrentlyAudible === 'function' && wv.isCurrentlyAudible()); } catch { audible = false; }   // still attaching: nothing is playing yet
-    if (!audible) { delete this._playing[panel]; delete this._polled[panel]; return false; }
-    if (now - (this._polled[panel] || 0) < this.POLL_MS && this._playing[panel]) return true;
+    // Asking main whether it can be heard stops the window, and a muted clip plays too: asked only while something plays, every POLL_MS.
+    if (!wv || wv._vexPlayCount === 0) { delete this._playing[panel]; delete this._polled[panel]; return false; }
+    if (now - (this._polled[panel] || 0) < this.POLL_MS) return !!this._playing[panel];
     this._polled[panel] = now;
+    let audible = false;
+    try {
+      audible = !!(typeof wv.isCurrentlyAudible === 'function' && wv.isCurrentlyAudible());
+      if (wv._vexPlayCount === undefined) wv._vexPlayCount = audible ? 1 : 0;   // from here its events say
+    } catch { audible = false; }   // still attaching: nothing is playing yet
+    if (!audible) { delete this._playing[panel]; return false; }
     try {
       const meta = await window.vexGuestEval(wv, this.MEDIA_SCRIPT, false, 2000);
       this._playing[panel] = { title: meta && meta.title ? String(meta.title) : '', artist: meta && meta.artist ? String(meta.artist) : '', at: now };
@@ -258,6 +263,10 @@ const PanelState = {
   init() {
     if (this._wired || typeof window === 'undefined') return false;
     this._wired = true;
+    // How many things play in each page, from its own events: a page with two says so twice.
+    const plays = (by) => (e) => { e.target._vexPlayCount = Math.max(0, (e.target._vexPlayCount || 0) + by); };
+    document.addEventListener('media-started-playing', plays(1), true);
+    document.addEventListener('media-paused', plays(-1), true);
     window.addEventListener('vex:panel-unread', (e) => {
       this.tick((e.detail && e.detail.counts) || {}).catch((err) => {
         console.error('[PanelState] a sweep failed:', err);

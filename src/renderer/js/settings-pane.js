@@ -393,10 +393,11 @@ const SettingsPane = {
     if (typeof MutationObserver === 'undefined' || this._watching === root) return;
     this._watching = root;
     let queued = false;
+    const hidden = () => typeof VexSettingsGroups !== 'undefined' && VexSettingsGroups.waitForShown('pane', again);
     const again = () => {
-      if (queued) return;
+      if (queued || hidden()) return;
       queued = true;
-      requestAnimationFrame(() => { queued = false; SettingsPane.refresh(root); });
+      requestAnimationFrame(() => { queued = false; if (!hidden()) SettingsPane.refresh(root); });
     };
     // Only a section itself matters (a deeper element changing its style is not a section shown or hidden).
     new MutationObserver((records) => {
@@ -404,7 +405,10 @@ const SettingsPane = {
     }).observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'style'] });
     new MutationObserver(again).observe(document.body, { attributes: true, attributeFilter: ['data-ui-mode'] });
     new MutationObserver(again).observe(panel, { attributes: true, attributeFilter: ['class'] });
-    root.addEventListener('transitionend', again);
+    root.addEventListener('transitionend', (e) => {
+      if (e.propertyName === 'color') this._notGrey = new WeakMap();   // measured on its way to this colour
+      again();
+    });
   },
 
   // ---- dense rows ----------------------------------------------------------------------------------
@@ -496,7 +500,12 @@ const SettingsPane = {
       p.style.cssText = 'position:absolute;visibility:hidden;color:var(--text-muted)';
       document.body.appendChild(p);
     }
-    return getComputedStyle(p).color;
+    const color = getComputedStyle(p).color;
+    // A theme, a look, a text size or a language is written on one of these three: what was measured under another one is measured again.
+    const look = [document.documentElement, document.body, document.getElementById('panel-settings')]
+      .map(el => (el ? Array.from(el.attributes).filter(a => a.name !== 'data-pane-cat').map(a => a.name + '=' + a.value).join(' ') : '')).join('|') + color;
+    if (look !== this._look) { this._look = look; this._notGrey = new WeakMap(); }
+    return color;
   },
   _isLive(el) {
     return !!el.closest('[role="alert"], [role="status"], [aria-live]') || this._LIVE.test(el.className && typeof el.className === 'string' ? el.className : '');
@@ -504,6 +513,18 @@ const SettingsPane = {
   _smallGrey(el, muted) {
     const cs = getComputedStyle(el);
     return parseFloat(cs.fontSize) <= 12.9 && parseFloat(cs.fontWeight) < 600 && !!muted && cs.color === muted;
+  },
+  // The same, remembering each text that was measured and is not a hint: a refresh asked the style of every one of them again. The classes
+  // and styles from the text up to its section are kept with it, so a changed one is measured again.
+  _look: '',
+  _notGrey: new WeakMap(),
+  _isGrey(el, g, muted) {
+    let at = g.dataset.dense || '';
+    for (let p = el; p && p !== g; p = p.parentElement) at += '|' + p.className + '|' + (p.getAttribute('style') || '');
+    if (this._notGrey.get(el) === at) return false;
+    if (this._smallGrey(el, muted)) return true;
+    this._notGrey.set(el, at);
+    return false;
   },
   // A moved (i) is named by the label it now ends.
   _name(btn, host) {
@@ -523,7 +544,7 @@ const SettingsPane = {
       if (el.dataset.hintDone) return false;
       if ((el.closest('.setting-label, button, .toggle, .set-info-btn, .set-nav, select, code, pre') && !el.matches('div.setting-label > :is(.setting-hint, .setting-info)')) || el.querySelector(this._BLOCKS)) return false;
       if ((el.textContent || '').trim().length < 12) return false;
-      return el.matches(SettingsOrganize.INFO_SELECTOR) || this._smallGrey(el, muted);
+      return el.matches(SettingsOrganize.INFO_SELECTOR) || this._isGrey(el, g, muted);
     });
   },
   tidy(g, hints = this._hints(g, this._mutedColor())) {
