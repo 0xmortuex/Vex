@@ -21,7 +21,7 @@ const fail = (err) => parentPort.postMessage({ type: 'error', message: err.messa
 try {
   const child = require('child_process').spawn(d.file, d.args, d.options);
   child.on('error', fail);
-  child.on('exit', (code) => parentPort.postMessage({ type: 'exit', code }));
+  child.on('close', (code) => parentPort.postMessage({ type: 'exit', code }));
   if (child.pid) parentPort.postMessage({ type: 'pid', pid: child.pid });
   if (child.stdout) child.stdout.on('data', (data) => parentPort.postMessage({ type: 'data', data }));
 } catch (err) { fail(err); }

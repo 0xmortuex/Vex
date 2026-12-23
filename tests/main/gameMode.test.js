@@ -3,7 +3,7 @@
 
 import { describe, it, expect, vi } from 'vitest';
 const {
-  createProcessWatch, createGameModeSession, normalizeExe, parseTasklist, cleanGames, MISSES_TO_END,
+  createProcessWatch, createGameModeSession, normalizeExe, parseTasklist, runningPrograms, cleanGames, MISSES_TO_END,
 } = require('../../src/main/game-mode.js');
 
 // A timer the test turns by hand.
@@ -16,6 +16,59 @@ function manualTimers() {
     async fire() { const t = pending.shift(); if (t) await t.fn(); },
   };
 }
+
+describe('the running programs', () => {
+  const fake = () => {
+    const { EventEmitter } = require('events');
+    const child = Object.assign(new EventEmitter(), { stdout: Object.assign(new EventEmitter(), { setEncoding() {} }), kill: vi.fn() });
+    return { child, spawn: vi.fn(() => child) };
+  };
+  it('come from Vex\'s helper, one name a line', async () => {
+    const f = fake();
+    const p = runningPrograms({ spawn: f.spawn, helper: 'D:/h/vex-game-watch.exe', tasklist: 'tasklist.exe' });
+    f.child.stdout.emit('data', 'Roblox'); f.child.stdout.emit('data', 'PlayerBeta\r\nVex\r\nVex\r\n');
+    f.child.emit('exit', 0);
+    expect([...await p]).toEqual(['robloxplayerbeta', 'vex']);
+    expect(f.spawn.mock.calls[0].slice(0, 2)).toEqual(['D:/h/vex-game-watch.exe', ['names']]);
+  });
+  it('come from tasklist when there is no helper', async () => {
+    const f = fake();
+    const p = runningPrograms({ spawn: f.spawn, helper: null, tasklist: 'tasklist.exe' });
+    f.child.stdout.emit('data', '"Vex.exe","12","Console","1","50,000 K"\r\n');
+    f.child.emit('exit', 0);
+    expect([...await p]).toEqual(['vex']);
+    expect(f.spawn.mock.calls[0][0]).toBe('tasklist.exe');
+  });
+  it('one that never answers is ended and said, and so is one that fails', async () => {
+    const f = fake();
+    await expect(runningPrograms({ spawn: f.spawn, tasklist: 't.exe', timeoutMs: 20 })).rejects.toThrow('no answer');
+    expect(f.child.kill).toHaveBeenCalled();
+    const g = fake();
+    const p = runningPrograms({ spawn: g.spawn, tasklist: 't.exe' });
+    g.child.emit('exit', 1);
+    await expect(p).rejects.toThrow('code 1');
+  });
+  it('a helper that will not start leaves it to tasklist, and says so', async () => {
+    const h = fake(), t = fake(), log = vi.fn();
+    const p = runningPrograms({ spawn: (file) => (file === 'h.exe' ? h.child : t.child), helper: 'h.exe', tasklist: 't.exe', log });
+    h.child.emit('error', new Error('spawn h.exe ENOENT'));
+    await new Promise(r => setTimeout(r, 0));
+    t.child.stdout.emit('data', '"Game.exe","1","Console","1","5 K"\r\n');
+    t.child.emit('exit', 0);
+    expect([...await p]).toEqual(['game']);
+    expect(log.mock.calls[0][0]).toMatch(/ENOENT/);
+  });
+  const windir = process.env.SystemRoot || 'C:\\Windows';
+  const fs = require('fs'), path = require('path'), os = require('os');
+  it.runIf(fs.existsSync(path.join(windir, 'Microsoft.NET/Framework64/v4.0.30319/csc.exe')))('the real helper builds and names this very program', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vex-helper-'));
+    const helper = await require('../../src/main/game-watch.js').ensureHelper({ fs, path, crypto: require('crypto'), execFile: require('child_process').execFile, dir, windir });
+    const names = await runningPrograms({ spawn: require('../../src/main/spawn-thread.js').spawnOnThread, helper });
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    expect(names.has(normalizeExe(process.execPath))).toBe(true);
+    expect(names.size).toBeGreaterThan(5);
+  }, 60000);
+});
 
 describe('program names', () => {
   it('a path, an extension and a capital are all the same program', () => {

@@ -1740,6 +1740,15 @@ ipcMain.handle('system:dev-ports', async () => {
   return list;
 });
 
+// The game helper: a tiny compiled program (~a tenth of PowerShell's memory),
+// built once with Windows' own C# compiler into Vex's data folder. One attempt
+// a session, shared by the full-screen watch and the watch by name below.
+let _gameHelperBuild = null;
+const _gameHelper = () => (_gameHelperBuild ||= require('./main/game-watch').ensureHelper({
+  fs, path, crypto: require('crypto'), execFile: require('child_process').execFile,
+  dir: path.join(app.getPath('userData'), 'helpers'), windir: process.env.SystemRoot || process.env.windir,
+}).catch((err) => { console.error('[GameWatch] could not build the helper: ' + err.message); return null; }));
+
 // Notice a full-screen game and tell the renderer, which frees the GPU, sleeps
 // background tabs and holds background AI (src/main/game-watch.js). The
 // renderer switches it on or off from Settings › Privacy Hardening › Gaming
@@ -1747,12 +1756,7 @@ ipcMain.handle('system:dev-ports', async () => {
 const _gameWatch = require('./main/game-watch').createGameWatch({
   spawn: require('./main/spawn-thread').spawnOnThread,   // the helper is a program Windows checks first: up to 1.1 s of frozen windows
   ownNames: [path.basename(process.execPath, '.exe'), 'Vex', 'electron'],
-  // A tiny compiled helper (~a tenth of PowerShell's memory), built once with
-  // Windows' own C# compiler into Vex's data folder.
-  helper: () => require('./main/game-watch').ensureHelper({
-    fs, path, crypto: require('crypto'), execFile: require('child_process').execFile,
-    dir: path.join(app.getPath('userData'), 'helpers'), windir: process.env.SystemRoot || process.env.windir,
-  }),
+  helper: () => _gameHelper(),
   log: (m) => console.log(m),
   onChange: (s) => {
     console.log('[GameWatch] ' + (s.game ? 'game running: ' + s.app : 'no game'));
@@ -1765,11 +1769,12 @@ const _gameWatch = require('./main/game-watch').createGameWatch({
 // game:state the renderer already listens to; `fullscreen` and `listed` say
 // which one it was. Names only — the game's process is never opened or read.
 const _gameMode = require('./main/game-mode');
-function _runningProgramNames() {
-  return new Promise((resolve, reject) => {
-    const tasklist = path.join(process.env.SystemRoot || process.env.windir || 'C:\\Windows', 'System32', 'tasklist.exe');
-    require('child_process').execFile(tasklist, ['/FO', 'CSV', '/NH'], { windowsHide: true, timeout: 15000, maxBuffer: 8 * 1024 * 1024 },
-      (err, stdout) => (err ? reject(err) : resolve(_gameMode.parseTasklist(stdout))));
+async function _runningProgramNames() {
+  return _gameMode.runningPrograms({
+    spawn: require('./main/spawn-thread').spawnOnThread,
+    helper: await _gameHelper(),
+    log: (m) => console.error(m),
+    tasklist: path.join(process.env.SystemRoot || process.env.windir || 'C:\\Windows', 'System32', 'tasklist.exe'),
   });
 }
 const _gameProcs = _gameMode.createProcessWatch({
@@ -5207,7 +5212,8 @@ async function loadAllExtensionsOnStartup() {
   }
 }
 
-ipcMain.handle('extensions:list', () => {
+ipcMain.handle('extensions:list', async () => {
+  await extHelpers.warmFiles(extensionsDir);
   const disabled = _readDisabledFolders();
   // "Loaded" is read from the live session rather than inferred from the folder,
   // so the manager can't show a failed extension as if it were running.

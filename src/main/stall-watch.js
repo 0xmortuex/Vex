@@ -25,6 +25,12 @@
 // timed (noteIpcRun: how long each one ran before it gave the event loop back),
 // and a stall line names the one that ran longest inside the stall when that
 // was a quarter of a second or more. That one is a fact, not a hint.
+//
+// The line also says how much processor time Vex's main process used since the
+// look before, and how much memory was free. Much less processor time than the
+// stall lasted means it was waiting (for a file, the antivirus, the graphics
+// driver), not working: most of the stalls of 2026-11 and 12 were that kind and
+// nothing written then told the two apart.
 const STALL_MS = 2000;
 const CHECK_EVERY_MS = 2000;
 const RESOLUTION_MS = 100;
@@ -53,13 +59,14 @@ function featureOf(channel) {
 
 // perf: require('perf_hooks'). crashLog: has add(kind, detail).
 // activeFeature(): optional, the feature Vex knows is running, or null.
-function createStallWatch({ perf, crashLog, activeFeature = null, now = () => Date.now(), setTimer = setInterval, clearTimer = clearInterval, log, thresholdMs = STALL_MS }) {
+function createStallWatch({ perf, crashLog, activeFeature = null, now = () => Date.now(), cpuUsage = () => process.cpuUsage(), freeBytes = () => require('os').freemem(), setTimer = setInterval, clearTimer = clearInterval, log, thresholdMs = STALL_MS }) {
   if (!perf || typeof perf.monitorEventLoopDelay !== 'function') throw new Error('createStallWatch: no perf_hooks');
   if (!crashLog || typeof crashLog.add !== 'function') throw new Error('createStallWatch: no crash log');
   const note = typeof log === 'function' ? log : () => {};
-  let hist = null, timer = null, resumedAt = 0, lastWrote = 0, wrote = 0, held = 0;
+  let hist = null, timer = null, resumedAt = 0, lastWrote = 0, wrote = 0, held = 0, cpuAt = null;
+  const cpuMs = () => { const c = cpuUsage(); return (c.user + c.system) / 1000; };
 
-  function describe(ms) {
+  function describe(ms, usedMs) {
     const ipc = lastIpc();
     const parts = ['blocked for about ' + (Math.round(ms / 100) / 10) + ' s'];
     const ran = slowestRun();
@@ -67,6 +74,8 @@ function createStallWatch({ perf, crashLog, activeFeature = null, now = () => Da
     if (ipc.channel) parts.push('last IPC "' + ipc.channel + '" ' + Math.max(0, Math.round((now() - ipc.at) / 1000)) + ' s ago');
     const feature = (typeof activeFeature === 'function' ? activeFeature() : null) || featureOf(ran.channel || ipc.channel);
     if (feature) parts.push('feature ' + feature);
+    parts.push('processor time used ' + (Math.round(usedMs / 100) / 10) + ' s');
+    parts.push('free memory ' + Math.round(freeBytes() / 1048576) + ' MB');
     if (held) parts.push(held + ' more stall' + (held === 1 ? '' : 's') + ' not written');
     return parts.join('; ');
   }
@@ -76,11 +85,13 @@ function createStallWatch({ perf, crashLog, activeFeature = null, now = () => Da
     if (!hist) return false;
     const ms = hist.max / 1e6;
     hist.reset();
+    const cpuNow = cpuMs(), usedMs = cpuNow - cpuAt;
+    cpuAt = cpuNow;
     if (!(ms >= thresholdMs)) { forgetRuns(); return false; }
     const t = now();
     if (resumedAt && t - resumedAt < RESUME_GRACE_MS) { forgetRuns(); note('[Stall] ' + Math.round(ms) + ' ms right after resuming from sleep; not written'); return false; }
     if (wrote >= MAX_PER_SESSION || (lastWrote && t - lastWrote < MIN_GAP_MS)) { held++; forgetRuns(); return false; }
-    const detail = describe(ms);
+    const detail = describe(ms, usedMs);
     forgetRuns();
     held = 0; lastWrote = t; wrote++;
     note('[Stall] main process ' + detail);
@@ -91,6 +102,7 @@ function createStallWatch({ perf, crashLog, activeFeature = null, now = () => Da
     if (timer) return;
     hist = perf.monitorEventLoopDelay({ resolution: RESOLUTION_MS });
     hist.enable();
+    cpuAt = cpuMs();
     timer = setTimer(check, CHECK_EVERY_MS);
     if (timer && typeof timer.unref === 'function') timer.unref();
   }

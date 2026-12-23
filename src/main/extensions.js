@@ -12,6 +12,23 @@ const { atomicWriteSync, keepCorruptCopy } = require('./file-store');
 
 const DISABLED_FILE = '.disabled.json';
 
+// Reads, without holding the main process, the small files a look at every
+// extension reads: the .json files of the extensions folder, each manifest and
+// its texts. When Windows or its antivirus makes those files wait, the wait is
+// here and not in the plain reads that follow (2026-12-23: every window stood
+// still for 5 s in extensions:list, 13 s after the start, with the disk idle).
+// Nothing is returned and no error is raised: the reads that follow raise
+// their own, with the extension they belong to.
+async function warmFiles(extensionsDir, fsp = fs.promises) {
+  const read = (...at) => fsp.readFile(path.join(extensionsDir, ...at), 'utf-8').catch(() => '');
+  const entries = await fsp.readdir(extensionsDir, { withFileTypes: true }).catch(() => []);
+  await Promise.all(entries.map(async (e) => {
+    if (!e.isDirectory()) { if (e.name.endsWith('.json')) await read(e.name); return; }
+    const locale = /"default_locale"\s*:\s*"([\w-]+)"/.exec(await read(e.name, 'manifest.json'));
+    for (const l of new Set([locale && locale[1], 'en'])) if (l) await read(e.name, '_locales', l, 'messages.json');
+  }));
+}
+
 // Chrome lets any manifest string be a "__MSG_key__" placeholder resolved from
 // _locales. Without resolving it, a localized extension lists as the literal
 // "__MSG_extName__" — and worse, that text becomes its install folder slug.
@@ -406,7 +423,7 @@ module.exports = {
   tidyReplaced, SOURCES_FILE, readSources, writeSources,
   FILE_ACCESS_FILE, fileUrlPatterns, readFileAccess, writeFileAccess, migrateFileAccess,
   DISABLED_FILE, SCOPE_FILE, BROWSING_PARTITIONS, APP_PARTITIONS, NO_EXTENSION_PARTITIONS,
-  readMessages, localize, slugFromName, pickIcon, pickPages, clampPopupSize,
+  warmFiles, readMessages, localize, slugFromName, pickIcon, pickPages, clampPopupSize,
   archiveProblem, disabledPath, readDisabled, readDisabledFailClosed, writeDisabled,
   REMOVING_FILE, readRemoving, writeRemoving,
   contentHosts, partitionsFor, readScopes, writeScopes

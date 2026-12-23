@@ -164,6 +164,12 @@ describe('extension fingerprints', () => {
     expect(log.error).toHaveBeenCalled();
   });
 
+  it('looks through the folders without holding the main process', async () => {
+    const synchronous = () => { throw new Error('synchronous'); };
+    const fp = make({ fs: { ...fs, readdirSync: synchronous, lstatSync: synchronous } });
+    expect((await fp.list('dark-1')).files.map(f => f.rel)).toEqual(['js/content.js', 'manifest.json']);
+  });
+
   it('needs its folder, record file and version', () => {
     expect(() => createExtensionFingerprints({ extensionsDir: extDir })).toThrow();
   });

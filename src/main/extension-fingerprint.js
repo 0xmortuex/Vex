@@ -45,18 +45,19 @@ function createExtensionFingerprints({
   function save() { atomicWriteSync(file, JSON.stringify(load()), { fsImpl: fs }); }
 
   // The files of one extension, sorted, without following links: { files:[{rel,size,mtimeMs,link}], over?:'files'|'bytes' }.
-  function list(folder) {
+  // Asynchronous: 2,700 files took 0.5 to 0.9 s, and every window stood still meanwhile (2026-12-23).
+  async function list(folder) {
     const root = nodePath.join(extensionsDir, folder);
     const files = [];
     let bytes = 0;
     const stack = [''];
     while (stack.length) {
       const dir = stack.pop();
-      const names = fs.readdirSync(nodePath.join(root, dir)).sort();
+      const names = (await fs.promises.readdir(nodePath.join(root, dir))).sort();
       for (const name of names) {
         if (!dir && skipTop.has(name)) continue;
         const rel = dir ? dir + '/' + name : name;
-        const st = fs.lstatSync(nodePath.join(root, rel));
+        const st = await fs.promises.lstat(nodePath.join(root, rel));
         if (st.isSymbolicLink()) { files.push({ rel, link: true, size: 0, mtimeMs: 0 }); }
         else if (st.isDirectory()) stack.push(rel);
         else if (st.isFile()) {
@@ -90,7 +91,7 @@ function createExtensionFingerprints({
 
   // Take the fingerprint of one folder now. -> the record to keep.
   async function take(folder) {
-    const scan = list(folder);
+    const scan = await list(folder);
     if (scan.over) return { skipped: scan.over, at: now(), vex: appVersion };
     const statSig = statSigOf(scan.files);
     return { sha256: await contentSha(folder, scan.files), statSig, files: scan.files.length, bytes: scan.bytes, at: now(), vex: appVersion };
@@ -128,7 +129,7 @@ function createExtensionFingerprints({
       for (const folder of folders) {
         try {
           const rec = items[folder];
-          const scan = list(folder);
+          const scan = await list(folder);
           if (scan.over) {
             out.skipped.push({ folder, reason: scan.over, fresh: !(rec && rec.skipped) });
             if (!(rec && rec.skipped === scan.over)) { items[folder] = { skipped: scan.over, at: now(), vex: appVersion }; dirty = true; }

@@ -21,6 +21,25 @@ function writeLocale(locale, messages) {
   fs.writeFileSync(path.join(target, 'messages.json'), JSON.stringify(messages));
 }
 
+describe('warmFiles: the files of every extension, read ahead without holding the main process', () => {
+  it('reads what the look at every extension reads, and goes on past what is missing or broken', async () => {
+    for (const d of ['good/_locales/de', 'good/_locales/en', 'broken', 'empty']) fs.mkdirSync(path.join(dir, d), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'pinned.json'), '[]');
+    fs.writeFileSync(path.join(dir, 'good/manifest.json'), '{ "default_locale" : "de" }');
+    fs.writeFileSync(path.join(dir, 'good/_locales/de/messages.json'), '{}');
+    fs.writeFileSync(path.join(dir, 'broken/manifest.json'), '{ not json');
+    const read = [];
+    const fsp = { readdir: fs.promises.readdir, readFile: async (f, e) => { const r = await fs.promises.readFile(f, e); read.push(path.relative(dir, f).split(path.sep).join('/')); return r; } };
+    await ext.warmFiles(dir, fsp);
+    expect(read.sort()).toEqual(['broken/manifest.json', 'good/_locales/de/messages.json', 'good/manifest.json', 'pinned.json']);
+    await ext.warmFiles(path.join(dir, 'no-such-folder'));
+  });
+  it('the extension list waits for it before its plain reads', () => {
+    const main = fs.readFileSync(path.join(__dirname, '../../src/main.js'), 'utf8');
+    expect(main).toMatch(/ipcMain\.handle\('extensions:list', async \(\) => \{\s+await extHelpers\.warmFiles\(extensionsDir\);\s+const disabled/);
+  });
+});
+
 describe('manifest localization', () => {
   it('resolves __MSG_ placeholders from the default locale', () => {
     writeLocale('de', { extName: { message: 'Mein Add-on' } });

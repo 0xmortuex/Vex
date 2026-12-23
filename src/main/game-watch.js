@@ -21,6 +21,9 @@
 // data folder. The first version was a PowerShell loop — measured at 135 MB of
 // RAM, on a 16 GB machine this exists to give RAM back to. PowerShell stays
 // as the fallback if the compiler is ever missing.
+//
+// Started with "names" it writes the name of every running program, one a line,
+// and ends: that is how a game the user named is noticed (game-mode.js).
 
 const POLL_S = 5;
 const HELPER_NAME = 'vex-game-watch.exe';
@@ -28,13 +31,20 @@ const HELPER_NAME = 'vex-game-watch.exe';
 const CSHARP = [
   'using System;',
   'using System.Diagnostics;',
+  'using System.IO;',
   'using System.Runtime.InteropServices;',
+  'using System.Text;',
   'using System.Threading;',
   'static class VexGameWatch {',
   '  [DllImport("shell32.dll")] static extern int SHQueryUserNotificationState(out int state);',
   '  [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();',
   '  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);',
   '  static int Main(string[] args) {',
+  '    if (args[0] == "names") {',
+  '      using (var o = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)))',
+  '        foreach (var p in Process.GetProcesses()) using (p) o.WriteLine(p.ProcessName);',
+  '      return 0;',
+  '    }',
   '    int parent = int.Parse(args[0]); int seconds = args.Length > 1 ? int.Parse(args[1]) : 5;',
   '    string last = null;',
   '    while (true) {',

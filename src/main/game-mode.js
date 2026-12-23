@@ -38,6 +38,30 @@ function parseTasklist(csv) {
   return names;
 }
 
+// -> Promise<Set<string>> of the running program names. Vex's own helper (game-watch.js, "names") gives them in under a
+// tenth of a second. tasklist.exe, used when there is no helper, took 93 s on a busy PC with 480 programs (2026-12-23),
+// so the game was never noticed. `spawn` starts it off the main thread (spawn-thread.js): this runs every 10 s.
+// A helper that will not run (an antivirus took it away after it was built) must not leave the games unnoticed: tasklist is asked instead.
+function runningPrograms({ spawn, helper, tasklist, timeoutMs = 15000, log = () => {} }) {
+  if (helper) return askPrograms({ spawn, helper, timeoutMs }).catch((err) => { log('[GameMode] the helper failed, asking tasklist: ' + err.message); return askPrograms({ spawn, tasklist, timeoutMs }); });
+  return askPrograms({ spawn, tasklist, timeoutMs });
+}
+function askPrograms({ spawn, helper, tasklist, timeoutMs }) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(helper || tasklist, helper ? ['names'] : ['/FO', 'CSV', '/NH'], { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
+    let out = '';
+    const late = setTimeout(() => { child.kill(); reject(new Error('no answer within ' + timeoutMs / 1000 + ' s')); }, timeoutMs);
+    child.stdout.setEncoding('utf8');
+    child.stdout.on('data', (d) => { out += d; });
+    child.on('error', (err) => { clearTimeout(late); reject(err); });
+    child.on('exit', (code) => {
+      clearTimeout(late);
+      if (code !== 0) reject(new Error('ended with code ' + code));
+      else resolve(helper ? new Set(out.split(/\r?\n/).map(normalizeExe).filter(Boolean)) : parseTasklist(out));
+    });
+  });
+}
+
 function cleanGames(list) {
   if (!Array.isArray(list)) throw new Error('The game list must be a list');
   const out = [];
@@ -222,4 +246,4 @@ function createGameModeSession({ os, processes, audiblePids = () => new Set(), o
   return { begin, end, rescan, warm, active: () => active, held: (kind) => (active && holds.has(kind)) || warmHolds.has(kind), state };
 }
 
-module.exports = { createProcessWatch, createGameModeSession, normalizeExe, parseTasklist, cleanGames, MISSES_TO_END, LOWERED_TYPES };
+module.exports = { createProcessWatch, createGameModeSession, normalizeExe, parseTasklist, runningPrograms, cleanGames, MISSES_TO_END, LOWERED_TYPES };

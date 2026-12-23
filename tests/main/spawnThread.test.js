@@ -16,6 +16,14 @@ describe('a real program', () => {
     expect(child.kill()).toBe(false);                 // already gone
   });
 
+  it('has given all of a long output when it says the program ended', async () => {
+    const child = spawnOnThread(process.execPath, ['-e', 'process.stdout.write("x".repeat(3e6))'], { stdio: ['ignore', 'pipe', 'ignore'] });
+    let n = 0;
+    child.stdout.on('data', (d) => { n += d.length; });
+    expect(await until(child, 'exit')).toBe(0);
+    expect(n).toBe(3e6);
+  });
+
   it('kill ends it, also when asked before it has started', async () => {
     const child = spawnOnThread(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: ['ignore', 'pipe', 'ignore'] });
     expect(child.pid).toBe(undefined);

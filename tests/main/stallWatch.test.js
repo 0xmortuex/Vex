@@ -7,13 +7,13 @@ const { createStallWatch, noteIpc, lastIpc, noteIpcRun, slowestRun, forgetRuns, 
 
 function rig(extra = {}) {
   let t = 1_000_000;
-  const state = { maxNs: 0, resets: 0, enabled: false, timers: [] };
+  const state = { cpuMs: 500, maxNs: 0, resets: 0, enabled: false, timers: [] };
   const hist = { get max() { return state.maxNs; }, reset() { state.resets++; state.maxNs = 0; }, enable() { state.enabled = true; }, disable() { state.enabled = false; } };
   const added = [];
   const w = createStallWatch({
     perf: { monitorEventLoopDelay: (o) => { state.opts = o; return hist; } },
     crashLog: { add: (k, d) => { added.push([k, d]); return true; } },
-    now: () => t, setTimer: (fn, ms) => { state.timers.push(ms); return { unref() { state.unref = true; } }; }, clearTimer: () => {}, log: () => {}, ...extra,
+    now: () => t, cpuUsage: () => ({ user: state.cpuMs * 600, system: state.cpuMs * 400 }), freeBytes: () => 2048 * 1048576, setTimer: (fn, ms) => { state.timers.push(ms); return { unref() { state.unref = true; } }; }, clearTimer: () => {}, log: () => {}, ...extra,
   });
   return { w, state, added, stall: (ms) => { state.maxNs = ms * 1e6; }, advance: (ms) => { t += ms; } };
 }
@@ -31,6 +31,14 @@ describe('stall watch', () => {
     expect(r.added[0][1]).toMatch(/about 2\.6 s/);
     expect(r.added[0][1]).toMatch(/last IPC "settings:save" 2 s ago/);
     expect(r.added[0][1]).toMatch(/feature settings/);
+  });
+  it('says how much processor time was used since the look before: little of it means Vex was waiting', () => {
+    const r = rig();
+    r.w.start();
+    r.state.cpuMs += 4000; r.stall(1200); r.w.check();      // busy, but before the stall
+    r.state.cpuMs += 900; r.stall(5100);
+    expect(r.w.check()).toBe(true);
+    expect(r.added[0][1]).toMatch(/processor time used 0\.9 s; free memory 2048 MB$/);
   });
   it('writes nothing for a short delay, and resets the histogram each look', () => {
     const r = rig();
@@ -109,7 +117,7 @@ describe('naming the handler that held the event loop', () => {
     r.advance(3500);
     r.stall(3300);
     expect(r.w.check()).toBe(true);
-    expect(r.added[0][1]).toBe('blocked for about 3.3 s; the handler of "journal:diff" ran for 3.1 s without a pause; last IPC "persist-apply" 3 s ago; feature journal');
+    expect(r.added[0][1]).toBe('blocked for about 3.3 s; the handler of "journal:diff" ran for 3.1 s without a pause; last IPC "persist-apply" 3 s ago; feature journal; processor time used 0 s; free memory 2048 MB');
   });
   it('says nothing about handlers when none was slow, and forgets a slow one that belonged to no stall', () => {
     forgetRuns();
@@ -139,6 +147,12 @@ describe('naming the handler that held the event loop', () => {
     expect(await handlers.get('journal:stats')(event)).toBe('ok');
     expect(slowestRun().channel).toBe('journal:stats');
     expect(slowestRun().ms).toBeGreaterThanOrEqual(SLOW_RUN_MS);
+    forgetRuns();
+    // The check of what was sent counts too: it holds the event loop just the same.
+    installIpcPolicy(ipcMain, { isUiFrame: () => { burn(SLOW_RUN_MS + 30); return true; }, owner: () => ({ id: 1 }), isAuxiliary: () => false, ownsTarget: () => true });
+    ipcMain.handle('journal:stats', () => 'ok');
+    expect(await handlers.get('journal:stats')(event)).toBe('ok');
+    expect(slowestRun().channel).toBe('journal:stats');
     forgetRuns();
     ipcMain.handle('journal:forget', () => { burn(SLOW_RUN_MS + 30); throw new Error('boom'); });
     await expect(handlers.get('journal:forget')(event)).rejects.toThrow('boom');

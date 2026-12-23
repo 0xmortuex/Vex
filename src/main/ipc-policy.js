@@ -335,6 +335,8 @@ function installIpcPolicy(ipcMain, security) {
   }
   ipcMain.handle = (channel, callback) => handle(channel, async (event, ...args) => {
     if (adBlockerNotHere(channel, event)) return channel.endsWith('/is-mutation-observer-enabled') ? false : undefined;
+    // How long this holds the event loop, the check of what was sent included, before the handler returns or first awaits: for the stall watch.
+    const began = Date.now();
     let host;
     try { host = authorize(channel, event, args); } catch (err) { noteRefusal(channel, err); throw err; }
     noteIpc(channel);
@@ -356,17 +358,15 @@ function installIpcPolicy(ipcMain, security) {
       if (channel === 'web-suggest') return [];
       if (PRIVATE_DISABLED.test(channel)) throw new Error('This operation is unavailable in a private window');
     }
-    // How long the handler holds the event loop before it returns or first awaits, for the stall watch.
-    const began = Date.now();
     try { return callback(event, ...args); }
     finally { noteIpcRun(channel, Date.now() - began); }
   });
   ipcMain.on = (channel, callback) => on(channel, (event, ...args) => {
     try {
+      const began = Date.now();
       const host = authorize(channel, event, args);
       noteIpc(channel);
       if (host?.privatePartition && PRIVATE_DISABLED.test(channel)) return;
-      const began = Date.now();
       try { callback(event, ...args); }
       finally { noteIpcRun(channel, Date.now() - began); }
     }
