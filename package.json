@@ -70,7 +70,9 @@
     "tar": "^8.1.4"
   },
   "overrides": {
-    "tar": "$tar"
+    "tar": "$tar",
+    "domutils": "^4.1.2",
+    "plist": "^5.0.1"
   },
   "build": {
     "appId": "com.vex.browser",
