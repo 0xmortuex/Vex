@@ -184,8 +184,6 @@ describe('dismissal', () => {
   });
 });
 
-// AI audit 2026-10-10: "@co" while typing an email switched persona and
-// "bob@company.com" became "bobmpany.com".
 describe('focus when it opens', () => {
   beforeEach(() => document.body.insertAdjacentHTML('beforeend', '<div id="main-layout"></div>'));
 
@@ -216,8 +214,32 @@ describe('focus when it opens', () => {
       expect(AIPanel.isOpen()).toBe(false);
     } finally { vi.useRealTimers(); }
   });
+
+  // Ctrl+K gives the keyboard back to the page before the panel opens. The answered
+  // question then returned it to the page too, which the panel took for a click away.
+  it('stays open, ready to type in, once a question asked over a page is answered', async () => {
+    require('../../src/renderer/js/vex-dialog.js');
+    const page = document.createElement('webview');
+    page.tabIndex = 0;
+    document.body.appendChild(page);
+    page.focus();
+    vi.useFakeTimers();
+    try {
+      AIPanel.open();
+      vi.advanceTimersByTime(35);
+      const answer = window.vexConfirm({ title: 'Start Ollama?' });
+      vi.advanceTimersByTime(200);
+      document.querySelector('.vex-dialog-overlay [data-cancel]').click();
+      expect(await answer).toBe(false);
+      vi.advanceTimersByTime(200);
+      expect(AIPanel.isOpen()).toBe(true);
+      expect(document.activeElement.id).toBe('ai-input');
+    } finally { vi.useRealTimers(); }
+  });
 });
 
+// AI audit 2026-10-10: "@co" while typing an email switched persona and
+// "bob@company.com" became "bobmpany.com".
 describe('@persona mentions', () => {
   it('only a whole @word after a space, ended by a space', () => {
     expect(AIPanel._takeMention('write to bob@co')).toBe(null);

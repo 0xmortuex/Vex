@@ -375,7 +375,9 @@ const AIPanel = {
     this.updatePersonaSwitcher();
     this._renderPersonaQuickPrompts();
     this._maybeShowOllamaHint();
-    // A question that came up meanwhile ("Start Ollama?") keeps the keyboard.
+    // At once, so a question that comes up ("Start Ollama?") gives the keyboard back here and not to the page, which
+    // would close the panel; and again after the slide-in, unless that question has the keyboard.
+    document.getElementById('ai-input')?.focus({ preventScroll: true });
     setTimeout(() => { if (!document.querySelector('.vex-dialog-overlay')) document.getElementById('ai-input')?.focus(); }, 150);
   },
 
