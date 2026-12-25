@@ -186,6 +186,38 @@ describe('dismissal', () => {
 
 // AI audit 2026-10-10: "@co" while typing an email switched persona and
 // "bob@company.com" became "bobmpany.com".
+describe('focus when it opens', () => {
+  beforeEach(() => document.body.insertAdjacentHTML('beforeend', '<div id="main-layout"></div>'));
+
+  it('goes to the message box', () => {
+    vi.useFakeTimers();
+    try {
+      AIPanel.open();
+      vi.advanceTimersByTime(200);
+      expect(document.activeElement.id).toBe('ai-input');
+    } finally { vi.useRealTimers(); }
+  });
+
+  // "Start Ollama?" comes up within 40 ms on Chromium 156; the panel then took the
+  // keyboard from it, and the first Escape did nothing (found 2026-12-25).
+  it('stays in a question that came up meanwhile, so Escape answers it', async () => {
+    require('../../src/renderer/js/vex-dialog.js');
+    vi.useFakeTimers();
+    try {
+      AIPanel.open();
+      const answer = window.vexConfirm({ title: 'Start Ollama?' });
+      vi.advanceTimersByTime(200);
+      expect(document.activeElement.closest('.vex-dialog-overlay')).not.toBe(null);
+      const escape = () => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      escape();
+      expect(await answer).toBe(false);
+      expect(AIPanel.isOpen()).toBe(true);
+      escape();
+      expect(AIPanel.isOpen()).toBe(false);
+    } finally { vi.useRealTimers(); }
+  });
+});
+
 describe('@persona mentions', () => {
   it('only a whole @word after a space, ended by a space', () => {
     expect(AIPanel._takeMention('write to bob@co')).toBe(null);

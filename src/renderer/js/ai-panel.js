@@ -375,7 +375,8 @@ const AIPanel = {
     this.updatePersonaSwitcher();
     this._renderPersonaQuickPrompts();
     this._maybeShowOllamaHint();
-    setTimeout(() => document.getElementById('ai-input')?.focus(), 150);
+    // A question that came up meanwhile ("Start Ollama?") keeps the keyboard.
+    setTimeout(() => { if (!document.querySelector('.vex-dialog-overlay')) document.getElementById('ai-input')?.focus(); }, 150);
   },
 
   // === Phase 15: Persona switcher ===
