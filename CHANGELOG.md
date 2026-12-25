@@ -1,5 +1,18 @@
 # Changelog
 
+## v59.4.1 (2026-12-25) — A newer browser engine that still gets security fixes
+
+Vex is built on Electron, which contains the Chromium browser engine. The version Vex used, Electron 42, stopped getting security fixes on 20 October 2026. This release moves to Electron 45, which gets them until April 2027. The full set of automatic checks passed on it. Signing in through a pop-up window, your own extensions and sharing your screen in Discord were not tried by hand; if one of them stopped working, please report it.
+
+### Security
+- **Vex runs on Electron 45 (Chromium 156), up from Electron 42 (Chromium 148).** It brings the security fixes published for the browser engine since October, and newer web features for the pages you visit. Try: Open the sites you use most and check that they work as before.
+
+### Fixed
+- **Answering "Start Ollama?" works from the keyboard again, and no longer closes the AI panel.** When no AI is set up, Summarize Page asks whether to start Ollama. The AI panel could take the keyboard away from that question, so Escape did nothing and your typing went into the box behind it. If you had been using a page, answering could also close the panel. The question now keeps the keyboard, and afterwards you can type in the panel straight away. Try: With Ollama closed and no other AI set up, press Ctrl+K, choose Summarize Page and press Escape once. The question closes and the panel stays open.
+
+### Changed
+- **Some "choose a file" windows open in Downloads.** The new Electron starts them there when Vex does not name a folder, instead of in the folder you used last.
+
 ## v58.94.6 (2026-12-23) — Vex no longer freezes for seconds while you move around in it
 
 This release is about one thing: moments when nothing in Vex could be clicked, not even X, minimize and maximize. Vex draws those three buttons itself, so anything that keeps its window busy makes them dead as well. The causes below were found by recording a real Vex in daily use and by clicking through a test copy with the same amount of data. Not every freeze is explained yet: if the graphics driver itself fails, Vex and other programs can still stop for a moment.

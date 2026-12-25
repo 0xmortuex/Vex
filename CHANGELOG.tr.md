@@ -2,6 +2,19 @@
 
 Bu dosya CHANGELOG.md’nin Türkçesidir. Vex Türkçe olduğunda “Yenilikler” kartı ve pencereleri bu metinleri gösterir; bir sürümün Türkçesi burada yoksa İngilizcesi gösterilir. Başlık biçimi İngilizce dosyayla aynıdır (`## v<sürüm> (tarih) — Başlık`), `(feature: kimlik)` etiketleri olduğu gibi kalır.
 
+## v59.4.1 (2026-12-25) — Güvenlik düzeltmelerini almayı sürdüren daha yeni bir tarayıcı motoru
+
+Vex, içinde Chromium tarayıcı motoru bulunan Electron üzerine kuruludur. Vex’in kullandığı sürüm olan Electron 42, 20 Ekim 2026’da güvenlik düzeltmesi almayı bıraktı. Bu sürüm, Nisan 2027’ye kadar düzeltme alacak olan Electron 45’e geçiyor. Otomatik denetimlerin tamamı bu sürümde başarıyla geçti. Açılır pencereyle oturum açma, kendi eklentileriniz ve Discord’da ekran paylaşma elle denenmedi; bunlardan biri çalışmaz olduysa lütfen bildirin.
+
+### Güvenlik
+- **Vex artık Electron 42 (Chromium 148) yerine Electron 45 (Chromium 156) ile çalışıyor.** Bu, tarayıcı motoru için ekimden bu yana yayımlanan güvenlik düzeltmelerini ve gezdiğiniz sayfalar için daha yeni web özelliklerini getiriyor. Deneyin: En çok kullandığınız siteleri açın ve eskisi gibi çalıştıklarına bakın.
+
+### Düzeltildi
+- **“Ollama başlatılsın mı?” sorusu yeniden klavyeyle yanıtlanabiliyor ve artık yapay zekâ panelini kapatmıyor.** Hiçbir yapay zekâ ayarlanmamışken Sayfayı özetle, Ollama’nın başlatılıp başlatılmayacağını sorar. Yapay zekâ paneli klavyeyi bu sorudan alabiliyordu; bu yüzden Escape bir şey yapmıyor, yazdıklarınız da arkadaki kutuya gidiyordu. Bir sayfayı kullanıyorduysanız, soruyu yanıtlamak paneli de kapatabiliyordu. Artık klavye soruda kalıyor ve ardından panele hemen yazabiliyorsunuz. Deneyin: Ollama kapalıyken ve başka bir yapay zekâ ayarlı değilken Ctrl+K tuşlarına basın, Sayfayı özetle seçeneğini seçin ve bir kez Escape tuşuna basın. Soru kapanır, panel açık kalır.
+
+### Değişti
+- **Bazı “dosya seç” pencereleri İndirilenler klasöründe açılıyor.** Vex bir klasör belirtmediğinde yeni Electron bu pencereleri en son kullandığınız klasör yerine orada başlatıyor.
+
 ## v58.94.6 (2026-12-23) — Vex içinde dolaşırken artık saniyelerce donmuyor
 
 Bu sürüm tek bir şeyle ilgili: Vex’te hiçbir şeye, X, Küçült ve Büyüt düğmelerine bile tıklanamayan anlar. Vex bu üç düğmeyi kendisi çizer; bu yüzden penceresini meşgul eden her şey onları da çalışmaz hâle getirir. Aşağıdaki nedenler, günlük kullanımdaki gerçek bir Vex kaydedilerek ve aynı miktarda veri içeren bir deneme kopyasında her yere tıklanarak bulundu. Bazı donmaların nedeni henüz bilinmiyor: grafik sürücüsünün kendisi hata verirse Vex ve diğer programlar yine kısa bir süre durabilir.
