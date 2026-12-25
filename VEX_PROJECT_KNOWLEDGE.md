@@ -74,7 +74,7 @@ bar that does everything.
 
 | Layer | Choice |
 |---|---|
-| Shell | **Electron 42** (Chromium 148), castLabs Widevine fork: `electron@github:castlabs/electron-releases#v42.11.0+wvcus` (DRM: Netflix/Spotify) |
+| Shell | **Electron 45** (Chromium 156), castLabs Widevine fork: `electron@github:castlabs/electron-releases#v45.5.0+wvcus` (DRM: Netflix/Spotify) |
 | Renderer | **Vanilla JavaScript**, no framework. Classic scripts + per-feature CSS files. `npm run build:vendor` (`scripts/bundle-browser-libs.js`) vendors third-party runtimes into `src/renderer/vendor/runtime/` so the host CSP can forbid remote script |
 | Page content | Electron `<webview>` guests; one shared `persist:main` session for tabs, isolated partitions per panel/container |
 | Ad/tracker block | `@ghostery/adblocker-electron` (EasyList + EasyPrivacy) ORed with a 52-entry legacy domain list |
@@ -92,7 +92,7 @@ is JSON files (plus one encrypted vault + one binary adblock cache) in `userData
 
 ## 3. ARCHITECTURE & PROCESS MODEL
 
-castLabs Electron 42, with browser windows hosting many `<webview>` guests. Normal and private windows can coexist; a private window gets its own ephemeral session and cannot read another window’s storage or target its tabs (asserted by `src/main/security-smoke.js`).
+castLabs Electron 45, with browser windows hosting many `<webview>` guests. Normal and private windows can coexist; a private window gets its own ephemeral session and cannot read another window’s storage or target its tabs (asserted by `src/main/security-smoke.js`).
 
 ```
 ┌──────── electron main process (src/main.js, ~104KB) ────────┐

@@ -16,7 +16,7 @@ This list was generated on 2026-10-07 from the production dependencies of Vex 2.
 
 ## Electron, castLabs Electron and Chromium
 
-Vex runs on **castLabs Electron for Content Security** (version 42.11.0+wvcus), a build of [Electron](https://www.electronjs.org/) by castLabs GmbH that adds Widevine DRM support. Electron in turn contains **Chromium** and **Node.js**.
+Vex runs on **castLabs Electron for Content Security** (version 45.5.0+wvcus), a build of [Electron](https://www.electronjs.org/) by castLabs GmbH that adds Widevine DRM support. Electron in turn contains **Chromium** and **Node.js**.
 
 - **Electron** — MIT License. Copyright (c) Electron contributors; Copyright (c) 2013-2020 GitHub Inc. The full text ships with Vex as `LICENSE.electron.txt` in the install folder.
 - **castLabs Electron** — MIT License. Copyright (c) 2017-2025 castLabs GmbH. (https://github.com/castlabs/electron-releases)

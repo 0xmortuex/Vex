@@ -6,7 +6,7 @@ Right-click a picture, **Copy Text from Image**: the words in it go to the clipb
 
 The recognition engine is Tesseract (`vendor/runtime`, bundled). It had only ever been given English, so the letters ç ğ ı İ ö ş ü came out as c g i I o s u, or as `¢`, `§`, `1`, `ii`.
 
-Measured in real Electron 42 on this sentence, drawn to a canvas in Arial, Segoe UI and Times New Roman at 26, 36 and 52 px (9 pictures, 648 characters):
+Measured in real Electron (Chromium 148, not repeated since) on this sentence, drawn to a canvas in Arial, Segoe UI and Times New Roman at 26, 36 and 52 px (9 pictures, 648 characters):
 
 > İstanbul'da çok güzel bir şehir. Öğrenci ışığı söndürdü, şu üzüm bağı ğ.
 

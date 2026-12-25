@@ -8,7 +8,7 @@
 // One fact is all that is taken: live or not, and what the stream is called.
 // Nothing is sent, nothing is logged in, and a channel that is not live is not
 // asked about again for a while.
-const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36';
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36';
 
 const clean = (s) => String(s || '')
   .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')

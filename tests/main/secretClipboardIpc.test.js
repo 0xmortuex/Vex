@@ -11,7 +11,7 @@ function setup({ ui = false, owner = null, auxiliary = false } = {}) {
   const ipcMain = { handle: (ch, fn) => handlers.set(ch, fn), on: () => {} };
   installIpcPolicy(ipcMain, { isUiFrame: () => ui, owner: () => owner, isAuxiliary: () => auxiliary, ownsTarget: () => true });
   let text = '';
-  const clipboard = { writeText: (t) => { text = t; }, readText: () => text, clear: () => { text = '' } };
+  const clipboard = { writeText: async (t) => { text = t; }, readText: async () => text, clear: () => { text = '' } };
   registerSecretClipboard({ ipcMain, clipboard });
   const call = (...args) => handlers.get('clipboard:write-secret')({ sender: {}, senderFrame: { url: 'https://page.example/' } }, ...args);
   return { call, text: () => text };

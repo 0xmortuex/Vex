@@ -273,7 +273,7 @@ describe('what the page may ask (the channels)', () => {
     trashDir = fs.mkdtempSync(path.join(os.tmpdir(), 'fv-test-bin-'));
     cleanups.push(() => fs.rmSync(trashDir, { recursive: true, force: true }));
     shell = { opened: [], shown: [], trashed: [], openPath: async (p) => { shell.opened.push(p); return ''; }, showItemInFolder: (p) => shell.shown.push(p), trashItem: async (p) => { shell.trashed.push(p); fs.renameSync(p, path.join(trashDir, path.basename(p))); } };
-    clipboard = { text: '', writeText(t) { this.text = t; } };
+    clipboard = { text: '', async writeText(t) { this.text = t; } };
     thumbCalls = 0;
     const fakeImg = { isEmpty: () => false, toDataURL: () => 'data:image/png;base64,AAAA', toJPEG: () => Buffer.from('jpeg'), getSize: () => ({ width: 10, height: 10 }), resize() { return fakeImg; } };
     nativeImage = { createThumbnailFromPath: async () => { thumbCalls++; return fakeImg; }, createFromBuffer: () => fakeImg };
@@ -433,6 +433,8 @@ describe('what the page may ask (the channels)', () => {
     expect(clipboard.text).toBe(m.folderAddress(tmp) + 'a%20b.txt');
     await call('folderview:copy', e, { names: ['a b.txt'], as: 'name' });
     expect(clipboard.text).toBe('a b.txt');
+    clipboard.writeText = async () => { throw new Error('clipboard locked'); };
+    expect(await call('folderview:copy', e, { as: 'path' })).toMatchObject({ ok: false, error: expect.stringContaining('clipboard locked') });
     const dragSender = fakeContents();
     await call('folderview:drag', { ...e, sender: dragSender }, { names: ['a b.txt'] });
     expect(dragSender.dragged.file).toBe(path.win32.join(path.win32.normalize(tmp), 'a b.txt'));

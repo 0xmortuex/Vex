@@ -26,6 +26,7 @@ const nodeFs = require('fs');
 const nodePath = require('path');
 const { Readable } = require('stream');
 const { fileURLToPath, pathToFileURL } = require('url');
+const clipboardImage = require('./clipboard-image');
 
 const SCHEME = 'vex-image';
 const HOST = 'view';
@@ -233,12 +234,12 @@ function safeBase(name, original) {
   return n || 'image';
 }
 
-// opts: { ipcMain, dialog, windowFor, viewer, docViewers, clipboard, nativeImage, shell, downloadsDir(), fsImpl? }
+// opts: { ipcMain, dialog, windowFor, viewer, docViewers, clipboard, ClipboardItem, nativeImage, shell, downloadsDir(), fsImpl? }
 function registerImageViewerIpc(opts) {
   const { ipcMain, dialog, windowFor, viewer, docViewers } = opts;
   const fsImpl = opts.fsImpl || nodeFs;
-  if (!ipcMain || !dialog || typeof windowFor !== 'function' || !viewer || !docViewers || !opts.clipboard || !opts.nativeImage) {
-    throw new Error('registerImageViewerIpc needs ipcMain, dialog, windowFor, viewer, docViewers, clipboard and nativeImage');
+  if (!ipcMain || !dialog || typeof windowFor !== 'function' || !viewer || !docViewers || !opts.clipboard || !opts.ClipboardItem || !opts.nativeImage) {
+    throw new Error('registerImageViewerIpc needs ipcMain, dialog, windowFor, viewer, docViewers, clipboard, ClipboardItem and nativeImage');
   }
 
   const bytesOf = (value) => {
@@ -325,7 +326,7 @@ function registerImageViewerIpc(opts) {
       viewerSource(event);
       const image = opts.nativeImage.createFromBuffer(bytesOf(req && req.bytes));
       if (image.isEmpty()) throw new Error('That picture could not be put on the clipboard');
-      opts.clipboard.writeImage(image);
+      await clipboardImage.writeImage(opts, image);
       return { ok: true };
     } catch (err) { return { ok: false, error: err.message }; }
   });
@@ -334,7 +335,7 @@ function registerImageViewerIpc(opts) {
   ipcMain.handle('imageview:copy-address', async (event) => {
     try {
       const src = viewerSource(event);
-      opts.clipboard.writeText(src.original);
+      await opts.clipboard.writeText(src.original);
       return { ok: true };
     } catch (err) { return { ok: false, error: err.message }; }
   });

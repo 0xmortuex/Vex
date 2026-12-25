@@ -11,7 +11,8 @@
 // cannot be checked against a list of guesses), and the clipboard is emptied
 // only if it still holds that same text: something the person copied since is
 // never overwritten. Whatever is still waiting when Vex quits is checked and
-// cleared then.
+// cleared then, and the quit is held back until that is done: since Electron 44
+// the clipboard answers with promises (clear() alone is still immediate).
 const crypto = require('crypto');
 
 function createSecretClipboard({ clipboard, schedule = setTimeout, cancel = clearTimeout }) {
@@ -19,61 +20,83 @@ function createSecretClipboard({ clipboard, schedule = setTimeout, cancel = clea
   const key = crypto.randomBytes(32);
   const digest = (text) => crypto.createHmac('sha256', key).update(String(text), 'utf8').digest();
   const pending = new Set();
-
-  function clearIfUnchanged(entry) {
-    pending.delete(entry);
-    let now;
-    try { now = clipboard.readText(); }
-    catch (err) { console.error('[secret-clipboard] could not read the clipboard to clear it:', err.message); return false; }
-    if (!now || !crypto.timingSafeEqual(digest(now), entry.hash)) return false;
-    clipboard.clear();
-    return true;
+  // One at a time: a secret copied between a check's read and its clear() would be emptied with the old one.
+  let last = Promise.resolve();
+  function inTurn(work) {
+    const run = last.then(work);
+    last = run.catch(() => { /* vex-allow-empty-catch: the caller of inTurn gets this error */ });
+    return run;
   }
 
+  // The entry stays in `pending` until its check is over, so a quit in the middle of one still waits for it.
+  const clearIfUnchanged = (entry) => inTurn(async () => {
+    if (!pending.has(entry)) return false;
+    try {
+      const now = await clipboard.readText();
+      if (!now || !crypto.timingSafeEqual(digest(now), entry.hash)) return false;
+      clipboard.clear();
+      return true;
+    } catch (err) {
+      console.error('[secret-clipboard] could not check and clear the clipboard:', err.message);
+      return false;
+    } finally { pending.delete(entry); }
+  });
+
   // Puts `text` on the clipboard; empties it after `seconds` if unchanged.
-  function write(text, seconds = 30) {
+  async function write(text, seconds = 30) {
     const secret = String(text == null ? '' : text);
     if (!secret) throw new Error('There is nothing to copy');
     const wait = Number.isInteger(seconds) && seconds >= 5 && seconds <= 300 ? seconds : 30;
-    clipboard.writeText(secret);
-    const entry = { hash: digest(secret), timer: null };
-    entry.timer = schedule(() => clearIfUnchanged(entry), wait * 1000);
-    if (entry.timer && typeof entry.timer.unref === 'function') entry.timer.unref();
-    pending.add(entry);
-    return { ok: true, seconds: wait };
+    return inTurn(async () => {
+      await clipboard.writeText(secret);
+      const entry = { hash: digest(secret), timer: null };
+      entry.timer = schedule(() => clearIfUnchanged(entry), wait * 1000);
+      if (entry.timer && typeof entry.timer.unref === 'function') entry.timer.unref();
+      pending.add(entry);
+      return { ok: true, seconds: wait };
+    });
   }
 
   // Paste-and-run tripwire (T3-121): empty the clipboard only if it
   // still holds exactly `text`, which a page put there. Something the person copied
   // since is never touched. -> true when it was cleared.
-  function clearIf(text) {
+  async function clearIf(text) {
     const want = String(text == null ? '' : text);
     if (!want) throw new Error('There is nothing to compare the clipboard with');
-    let now;
-    try { now = clipboard.readText(); }
-    catch (err) { throw new Error('Could not read the clipboard: ' + err.message, { cause: err }); }
-    if (now !== want) return false;
-    clipboard.clear();
-    return true;
+    return inTurn(async () => {
+      let now;
+      try { now = await clipboard.readText(); }
+      catch (err) { throw new Error('Could not read the clipboard: ' + err.message, { cause: err }); }
+      if (now !== want) return false;
+      clipboard.clear();
+      return true;
+    });
   }
 
   // Vex is quitting: a secret still waiting is cleared now, not left behind.
-  function flush() {
+  async function flush() {
     let cleared = 0;
-    for (const entry of [...pending]) { cancel(entry.timer); if (clearIfUnchanged(entry)) cleared++; }
+    for (const entry of [...pending]) { cancel(entry.timer); if (await clearIfUnchanged(entry)) cleared++; }
     return cleared;
   }
 
   return { write, flush, clearIf, pendingCount: () => pending.size };
 }
 
-function registerSecretClipboard({ ipcMain, clipboard, app }) {
+// holdQuit(event, name) -> done(): main/quit-hold.js. Needed with `app`.
+function registerSecretClipboard({ ipcMain, clipboard, app, holdQuit }) {
+  if (app && typeof holdQuit !== 'function') throw new Error('clearing a copied secret at quit needs holdQuit');
   const service = createSecretClipboard({ clipboard });
   // Policy: Vex's own windows only (ipc-policy.js, UI_ONLY_CHANNELS).
   ipcMain.handle('clipboard:write-secret', (_e, text, seconds) => service.write(text, seconds));
   // The clipboard tripwire's "clear it" button (js/clipboard-tripwire.js).
-  ipcMain.handle('clipboard:clear-if', (_e, text) => ({ ok: true, cleared: service.clearIf(text) }));
-  if (app && typeof app.on === 'function') app.on('will-quit', () => { service.flush(); });
+  ipcMain.handle('clipboard:clear-if', async (_e, text) => ({ ok: true, cleared: await service.clearIf(text) }));
+  if (app) app.on('will-quit', (event) => {
+    if (!service.pendingCount()) return;
+    const done = holdQuit(event, 'clearing the copied password');
+    service.flush().finally(done)
+      .catch((err) => console.error('[secret-clipboard] could not clear the copied password at quit:', err.message));
+  });
   return service;
 }
 

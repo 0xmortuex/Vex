@@ -1,5 +1,5 @@
 require('./diagnostics').install(process.env.VEX_VERBOSE_DIAGNOSTICS === '1');
-const { app, BrowserWindow, session, ipcMain, protocol, globalShortcut, Menu, net, shell, dialog, webContents, safeStorage, clipboard, Notification, nativeImage } = require('electron');
+const { app, BrowserWindow, session, ipcMain, protocol, globalShortcut, Menu, net, shell, dialog, webContents, safeStorage, clipboard, ClipboardItem, Notification, nativeImage } = require('electron');
 
 // The PrintPreview flag and --enable-print-preview were meant to turn on
 // Chromium's rich print preview (Save as PDF, margins, background graphics).
@@ -2818,7 +2818,7 @@ const { flushCards, load: _cardsLoad, save: _cardsSave } = require('./main/cards
 const { flushAddresses } = require('./main/addresses').createAddressService({ app, safeStorage, ipcMain, isLocked: () => _vexLocked });
 // A copied password or one-time code, cleared after 30 s by the main process
 // even when Vex no longer has the focus (main/secret-clipboard.js).
-require('./main/secret-clipboard').registerSecretClipboard({ ipcMain, clipboard, app });
+require('./main/secret-clipboard').registerSecretClipboard({ ipcMain, clipboard, app, holdQuit: _quitHold.hold });
 // Bookmarks and history from Chrome, Edge, Brave and Firefox on this PC, and
 // passwords from a CSV the person exported themselves (main/browser-import.js).
 require('./main/browser-import').registerBrowserImport({ ipcMain, dialog, windowFor: (e) => BrowserWindow.fromWebContents(e.sender), addToVault: _vaultAddMissing,
@@ -2921,7 +2921,7 @@ const _imageViewer = require('./main/image-viewer').createImageViewer({
   log: (msg) => console.warn(msg),
 });
 require('./main/image-viewer').registerImageViewerIpc({
-  ipcMain, dialog, viewer: _imageViewer, docViewers: _docViewers, clipboard, nativeImage, shell,
+  ipcMain, dialog, viewer: _imageViewer, docViewers: _docViewers, clipboard, ClipboardItem, nativeImage, shell,
   windowFor: (e) => (secureSessions.owner(e.sender) || {}).win || null,
   downloadsDir: () => app.getPath('downloads'),
 });
@@ -4362,6 +4362,14 @@ function _adsAllowedOn(pageUrl, ses) {
   if (ses && ses.__vexTor) return false;
   return Object.keys(_siteRules).length > 0 && SiteRules.allowsAds(_siteRules, pageUrl);
 }
+// Vex's own requests (a tab's icon, an update check) never send a client certificate: since Electron 44 a site that
+// asks one of them for a certificate got the first match in the Windows store (an e-signature, say), unasked. Pages
+// are not touched: they have `contents`.
+app.on('select-client-certificate', (event, contents, _url, _list, callback) => {
+  if (contents) return;
+  event.preventDefault();
+  callback();
+});
 // The certificates each session's connections were secured with, by host, as
 // Chromium checked them: a certificate check passes through here, is noted,
 // and Chromium's own verdict stands (-3). The site panel shows the one its
@@ -10256,7 +10264,7 @@ ipcMain.on('popup-chrome:action', (e, payload) => {
     if (action === 'back') { if (wc.canGoBack()) wc.goBack(); }
     else if (action === 'reload') { wc.reload(); }
     else if (action === 'close') { win.close(); }
-    else if (action === 'copy') { clipboard.writeText(wc.getURL()); }
+    else if (action === 'copy') { clipboard.writeText(wc.getURL()).catch((err) => console.error('[popup] could not copy the address:', err.message)); }
     else if (action === 'open-as-tab') {
       const url = wc.getURL();
       if (url && mainWindow && !mainWindow.isDestroyed()) {
@@ -12823,7 +12831,7 @@ ipcMain.handle('userscripts:gm', async (event, req) => {
       const text = String(args[0] == null ? '' : args[0]);
       if (text.length > L.maxClipboard) throw new Error('That is too much text for the clipboard');
       if (!_userscripts.rate(s, 'clipboard', 10)) throw new Error('This script is copying too often');
-      clipboard.writeText(text);
+      await clipboard.writeText(text);
       return true;
     }
     case 'notification': {
@@ -12988,7 +12996,6 @@ ipcMain.handle('file:save-text', async (_e, { name, text, kind } = {}) => {
 // WebP or AVIF.
 ipcMain.handle('image:copy', async (_e, url, partition) => {
   try {
-    const { nativeImage, clipboard, session } = require('electron');
     let img;
     if (/^data:image\//i.test(url)) img = nativeImage.createFromDataURL(url);
     else if (/^https?:\/\//i.test(url)) {
@@ -12999,7 +13006,7 @@ ipcMain.handle('image:copy', async (_e, url, partition) => {
       img = nativeImage.createFromBuffer(Buffer.from(await res.arrayBuffer()));
     } else throw new Error('that picture cannot be fetched from here \u2014 Save Image works');
     if (!img || img.isEmpty()) throw new Error('this picture\u2019s format cannot go on the clipboard \u2014 Save Image works');
-    clipboard.writeImage(img);
+    await require('./main/clipboard-image').writeImage({ clipboard, ClipboardItem }, img);
     return { ok: true };
   } catch (err) { return { ok: false, error: err.message }; }
 });

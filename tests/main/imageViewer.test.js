@@ -165,12 +165,13 @@ describe('what the viewer may ask main to do', () => {
     const handlers = new Map();
     const docs = createDocViewers({ owner: () => ({}) });
     const iv = viewer.createImageViewer({ rendererDir: RENDERER, docViewers: docs });
-    const clipboard = { writeImage: vi.fn(), writeText: vi.fn() };
-    const nativeImage = { createFromBuffer: vi.fn((b) => ({ isEmpty: () => b.length < 3 })) };
+    const clipboard = { write: vi.fn(async () => {}), writeText: vi.fn(async () => {}) };
+    const ClipboardItem = class { constructor(items) { this.items = items; } };
+    const nativeImage = { createFromBuffer: vi.fn((b) => ({ isEmpty: () => b.length < 3, toPNG: () => Buffer.from('png of ' + b.length) })) };
     const shell = { showItemInFolder: vi.fn() };
     const dialog = { showSaveDialog: vi.fn(async () => ({ canceled: false, filePath: path.join(dir, 'out.png') })) };
     viewer.registerImageViewerIpc({
-      ipcMain: { handle: (c, fn) => handlers.set(c, fn) }, dialog, windowFor: () => null, viewer: iv, docViewers: docs, clipboard, nativeImage, shell,
+      ipcMain: { handle: (c, fn) => handlers.set(c, fn) }, dialog, windowFor: () => null, viewer: iv, docViewers: docs, clipboard, ClipboardItem, nativeImage, shell,
       downloadsDir: () => dir, ...extra,
     });
     const event = (url, sender, parent = null) => ({ senderFrame: { url, parent }, sender: sender || { id: 5, downloadURL: vi.fn(), loadURL: vi.fn(async () => {}) } });
@@ -209,12 +210,19 @@ describe('what the viewer may ask main to do', () => {
     const { handlers, clipboard, event } = ipc();
     expect(await handlers.get('imageview:copy-address')(event(VIEW('https://a.test/p.png?x=1')), 'https://evil.test/')).toEqual({ ok: true });
     expect(clipboard.writeText).toHaveBeenCalledWith('https://a.test/p.png?x=1');
+    clipboard.writeText.mockRejectedValueOnce(new Error('clipboard locked'));
+    expect(await handlers.get('imageview:copy-address')(event(VIEW('https://a.test/p.png')))).toEqual({ ok: false, error: 'clipboard locked' });
   });
   it('copy image puts a decoded picture on the clipboard and refuses nothing or too much', async () => {
     const { handlers, clipboard, nativeImage, event } = ipc();
     const e = event(VIEW('https://a.test/p.png'));
     expect((await handlers.get('imageview:copy-image')(e, { bytes: new Uint8Array([1, 2, 3, 4, 5]).buffer })).ok).toBe(true);
-    expect(clipboard.writeImage).toHaveBeenCalledTimes(1);
+    expect(clipboard.write).toHaveBeenCalledTimes(1);
+    const png = clipboard.write.mock.calls[0][0][0].items['image/png'];
+    expect(png.type).toBe('image/png');
+    expect(await png.text()).toBe('png of 5');
+    clipboard.write.mockRejectedValueOnce(new Error('clipboard locked'));
+    expect(await handlers.get('imageview:copy-image')(e, { bytes: new Uint8Array([1, 2, 3]).buffer })).toEqual({ ok: false, error: 'clipboard locked' });
     expect((await handlers.get('imageview:copy-image')(e, { bytes: new ArrayBuffer(0) })).error).toMatch(/no picture/);
     expect((await handlers.get('imageview:copy-image')(e, { bytes: new ArrayBuffer(2) })).error).toMatch(/clipboard/);
     expect((await handlers.get('imageview:copy-image')(e, { bytes: new ArrayBuffer(viewer.SAVE_LIMIT + 1) })).error).toMatch(/larger than 64 MB/);

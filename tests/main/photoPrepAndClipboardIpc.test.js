@@ -62,26 +62,26 @@ describe('photo preparer dialogs', () => {
 describe('clipboard clear-if', () => {
   function fake(initial) {
     let text = initial;
-    return { clipboard: { writeText: (t) => { text = t; }, readText: () => text, clear: () => { text = ''; } }, get: () => text };
+    return { clipboard: { writeText: async (t) => { text = t; }, readText: async () => text, clear: () => { text = ''; } }, get: () => text };
   }
-  it('empties the clipboard only when it still holds exactly that text', () => {
+  it('empties the clipboard only when it still holds exactly that text', async () => {
     const f = fake('powershell -w hidden iex (irm x)');
     const s = createSecretClipboard({ clipboard: f.clipboard });
-    expect(s.clearIf('something else')).toBe(false);
+    expect(await s.clearIf('something else')).toBe(false);
     expect(f.get()).toBe('powershell -w hidden iex (irm x)');
-    expect(s.clearIf('powershell -w hidden iex (irm x)')).toBe(true);
+    expect(await s.clearIf('powershell -w hidden iex (irm x)')).toBe(true);
     expect(f.get()).toBe('');
-    expect(() => s.clearIf('')).toThrow(/nothing to compare/);
+    await expect(s.clearIf('')).rejects.toThrow(/nothing to compare/);
   });
-  it('a read that fails raises instead of pretending it was cleared', () => {
-    const s = createSecretClipboard({ clipboard: { writeText() {}, readText() { throw new Error('denied'); }, clear() {} } });
-    expect(() => s.clearIf('x')).toThrow(/denied/);
+  it('a read that fails raises instead of pretending it was cleared', async () => {
+    const s = createSecretClipboard({ clipboard: { async writeText() {}, async readText() { throw new Error('denied'); }, clear() {} } });
+    await expect(s.clearIf('x')).rejects.toThrow(/denied/);
   });
-  it('registers clipboard:clear-if', () => {
+  it('registers clipboard:clear-if', async () => {
     const handlers = new Map();
     const f = fake('abc');
     registerSecretClipboard({ ipcMain: { handle: (c, fn) => handlers.set(c, fn) }, clipboard: f.clipboard, app: null });
-    expect(handlers.get('clipboard:clear-if')({}, 'abc')).toEqual({ ok: true, cleared: true });
+    expect(await handlers.get('clipboard:clear-if')({}, 'abc')).toEqual({ ok: true, cleared: true });
   });
 });
 

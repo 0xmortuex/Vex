@@ -824,7 +824,7 @@ function registerFolderViewerIpc(opts) {
         return req.as === 'url' ? folderAddress(full).replace(/\/$/, '') : req.as === 'name' ? n : full;
       }).join('\r\n');
     }
-    clipboard.writeText(text);
+    await clipboard.writeText(text);
     return { count: req.names ? req.names.length : 0 };
   }));
 

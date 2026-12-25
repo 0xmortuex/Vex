@@ -8,16 +8,18 @@
 // longer has the focus, where the old in-page read-back was refused.
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-const { createSecretClipboard } = require('../../src/main/secret-clipboard.js');
+const { createSecretClipboard, registerSecretClipboard } = require('../../src/main/secret-clipboard.js');
+const { createQuitHold } = require('../../src/main/quit-hold.js');
 require('../../src/renderer/js/vex-utils.js');
 
-let clip, service;
+let clip, service, clipboard;
 beforeEach(() => {
   vi.useFakeTimers();
   clip = { text: '', reads: 0 };
-  const clipboard = {
-    writeText: vi.fn((t) => { clip.text = t; }),
-    readText: vi.fn(() => { clip.reads++; return clip.text; }),
+  // As Electron 44 and later answer: promises, except clear() (measured on 45.5.0).
+  clipboard = {
+    writeText: vi.fn(async (t) => { clip.text = t; }),
+    readText: vi.fn(async () => { clip.reads++; return clip.text; }),
     clear: vi.fn(() => { clip.text = ''; }),
   };
   service = createSecretClipboard({ clipboard });
@@ -61,7 +63,7 @@ describe('copying a secret', () => {
 
   it('refuses to "copy" nothing', async () => {
     await expect(window.vexCopySecret('', 'x')).rejects.toThrow(/nothing to copy/);
-    expect(() => service.write('')).toThrow(/nothing to copy/);
+    await expect(service.write('')).rejects.toThrow(/nothing to copy/);
   });
 
   it('says so instead of copying nowhere when the bridge is missing', async () => {
@@ -79,26 +81,96 @@ describe('copying a secret', () => {
 });
 
 describe('the main-process clipboard service', () => {
-  it('keeps only a keyed hash of the secret while it waits', () => {
-    service.write('do-not-keep-me');
+  it('keeps only a keyed hash of the secret while it waits', async () => {
+    await service.write('do-not-keep-me');
     const src = require('fs').readFileSync(require('path').join(__dirname, '../../src/main/secret-clipboard.js'), 'utf8');
     expect(src).toMatch(/const entry = \{ hash: digest\(secret\), timer: null \};/);
     expect(service.pendingCount()).toBe(1);
   });
 
-  it('clears what is still waiting when Vex quits, and only if unchanged', () => {
-    service.write('quit-secret');
-    expect(service.flush()).toBe(1);
+  it('clears what is still waiting when Vex quits, and only if unchanged', async () => {
+    await service.write('quit-secret');
+    expect(await service.flush()).toBe(1);
     expect(clip.text).toBe('');
-    service.write('quit-secret-2');
+    await service.write('quit-secret-2');
     clip.text = 'mine';
-    expect(service.flush()).toBe(0);
+    expect(await service.flush()).toBe(0);
     expect(clip.text).toBe('mine');
     expect(service.pendingCount()).toBe(0);
   });
 
-  it('accepts only a sensible wait', () => {
-    expect(service.write('a', 2).seconds).toBe(30);
-    expect(service.write('a', 60).seconds).toBe(60);
+  it('does not wipe a secret copied while the check on the one before it is reading', async () => {
+    await service.write('first-secret');
+    let answer;
+    clipboard.readText.mockImplementationOnce(() => { const seen = clip.text; return new Promise((resolve) => { answer = () => resolve(seen); }); });
+    await vi.advanceTimersByTimeAsync(30000);
+    const second = service.write('second-secret');
+    answer();
+    await second;
+    expect(clip.text).toBe('second-secret');
+    await vi.advanceTimersByTimeAsync(30000);
+    expect(clip.text).toBe('');
+  });
+
+  it('a copy that fails says so, and the next one still works', async () => {
+    clipboard.writeText.mockRejectedValueOnce(new Error('locked'));
+    await expect(service.write('a')).rejects.toThrow('locked');
+    expect(service.pendingCount()).toBe(0);
+    expect((await service.write('b')).ok).toBe(true);
+  });
+
+  it('accepts only a sensible wait', async () => {
+    expect((await service.write('a', 2)).seconds).toBe(30);
+    expect((await service.write('a', 60)).seconds).toBe(60);
+  });
+});
+
+describe('quitting with a copied secret still waiting', () => {
+  function vex() {
+    const handlers = new Map(), listeners = [];
+    const app = { on: (name, fn) => { if (name === 'will-quit') listeners.push(fn); } };
+    const quit = vi.fn();
+    const hold = createQuitHold({ quit, defer: (fn) => fn() });
+    registerSecretClipboard({ ipcMain: { handle: (c, fn) => handlers.set(c, fn) }, clipboard, app, holdQuit: hold.hold });
+    const willQuit = () => { const event = { preventDefault: vi.fn() }; for (const fn of listeners) fn(event); return event; };
+    return { copy: (text) => handlers.get('clipboard:write-secret')({}, text), willQuit, quit };
+  }
+
+  it('holds the quit back until the clipboard is empty, then quits', async () => {
+    const v = vex();
+    await v.copy('quit-secret');
+    expect(v.willQuit().preventDefault).toHaveBeenCalledTimes(1);
+    expect(v.quit).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(clip.text).toBe('');
+    expect(v.quit).toHaveBeenCalledTimes(1);
+    expect(v.willQuit().preventDefault).not.toHaveBeenCalled();   // nothing left: the second quit goes through
+  });
+
+  it('waits for a check that had already started when Vex quit', async () => {
+    const v = vex();
+    await v.copy('quit-secret');
+    let answer;
+    clipboard.readText.mockImplementation(() => new Promise((resolve) => { answer = () => resolve(clip.text); }));
+    await vi.advanceTimersByTimeAsync(30000);
+    const first = answer;
+    expect(v.willQuit().preventDefault).toHaveBeenCalledTimes(1);
+    first();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(clip.text).toBe('');
+    expect(v.quit).toHaveBeenCalledTimes(1);
+  });
+
+  it('still quits when the clipboard cannot be read, and does not hold a quit with nothing waiting', async () => {
+    const v = vex();
+    expect(v.willQuit().preventDefault).not.toHaveBeenCalled();
+    await v.copy('quit-secret');
+    clipboard.readText.mockRejectedValue(new Error('denied'));
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    v.willQuit();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(v.quit).toHaveBeenCalledTimes(1);
+    expect(log).toHaveBeenCalled();
+    log.mockRestore();
   });
 });
