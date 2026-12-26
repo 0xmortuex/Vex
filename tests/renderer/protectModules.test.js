@@ -131,6 +131,13 @@ describe('crash-proof tabs: what the page script takes', () => {
     expect(JSON.stringify(out)).not.toContain('alice');
   });
 
+  it('skips text boxes marked as email or phone by autocomplete, and keeps their neighbours', () => {
+    const box = (id, ac) => `<input id="${id}" type="text" value="${id}"${ac ? ` autocomplete="${ac}"` : ''}>`;
+    document.body.innerHTML = box('a', 'email') + box('b', 'tel') + box('c', 'tel-national') + box('d', 'shipping email')
+      + box('plain') + box('off', 'off') + box('street', 'street-address');
+    expect(capture().fields.map(f => f.v)).toEqual(['plain', 'off', 'street']);
+  });
+
   it('takes only the scroll position when form text is switched off', () => {
     document.body.innerHTML = '<textarea id="c">text</textarea>';
     expect(capture(false).fields).toEqual([]);

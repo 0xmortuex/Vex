@@ -3,7 +3,10 @@
 // Session timeline: what is shown, what is never shown, how it is grouped and
 // what a click on a moment reopens.
 import { describe, it, expect, beforeEach } from 'vitest';
+require('../../src/renderer/js/data-contracts.js');   // index.html loads it before tab-policy.js
+require('../../src/renderer/js/tab-policy.js');
 const { VexTimeline: T } = require('../../src/renderer/js/session-timeline.js');
+const realPolicy = window.VexTabPolicy;
 
 const NOW = new Date(2026, 9, 16, 15, 0, 0).getTime();   // Fri 16 Oct 2026 15:00 local
 const at = (d, h, m = 0) => new Date(2026, 9, d, h, m, 0).getTime();
@@ -11,7 +14,7 @@ const at = (d, h, m = 0) => new Date(2026, 9, d, h, m, 0).getTime();
 beforeEach(() => {
   localStorage.clear();
   delete globalThis.GameMode; delete globalThis.GameSession; delete globalThis.TabManager;
-  window.VexTabPolicy = { isPrivateWindow: false, snapshot: (tabs) => tabs.filter(t => !t.partition || t.partition.startsWith('persist:')) };
+  window.VexTabPolicy = { ...realPolicy };   // a copy: the real one is frozen, and a test below sets isPrivateWindow
 });
 
 describe('what the timeline shows', () => {
@@ -150,5 +153,18 @@ describe('the log it keeps', () => {
     expect(T.snapshotTabs()).toBe(false);                    // a game is running
     globalThis.GameMode = { gaming: false };
     expect(T.snapshotTabs()).toBe(true);
+  });
+
+  it('never keeps a tab routed through Tor or a proxy, but keeps an ordinary container', () => {
+    realPolicy.noteRoute('persist:container-work', 'direct');
+    realPolicy.noteRoute('persist:container-shop', 'proxy');
+    const routed = ['persist:route-tor', 'persist:container-tor-x', 'persist:container-shop']
+      .map((partition, i) => ({ url: `https://routed${i}.test/`, title: 'Routed', partition }));
+    globalThis.TabManager = { tabs: routed };
+    expect(T.snapshotTabs()).toBe(false);
+    expect(T.readLog()).toEqual([]);
+    globalThis.TabManager = { tabs: [{ url: 'https://plain.test/', title: 'Plain', partition: 'persist:main' }, ...routed, { url: 'https://work.test/', title: 'Work', partition: 'persist:container-work' }] };
+    expect(T.snapshotTabs()).toBe(true);
+    expect(T.readLog()[0].tabs).toEqual([{ url: 'https://plain.test/', title: 'Plain' }, { url: 'https://work.test/', title: 'Work' }]);
   });
 });

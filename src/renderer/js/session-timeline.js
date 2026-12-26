@@ -202,11 +202,11 @@ const VexTimeline = {
   },
   forgetLog() { localStorage.removeItem(this.LOG_KEY); this._lastTabsKey = ''; },
 
-  // Which pages are open now, safe to keep: http(s) only, never a private or
-  // Tor tab (VexTabPolicy.snapshot drops those).
+  // Which pages are open now, safe to keep: http(s) only, never a private, Tor
+  // or proxy-routed tab (canShareTab; snapshot alone keeps routed ones).
   openTabs() {
     if (typeof TabManager === 'undefined' || !window.VexTabPolicy) return [];
-    return window.VexTabPolicy.snapshot(TabManager.tabs)
+    return window.VexTabPolicy.snapshot(TabManager.tabs.filter(t => window.VexTabPolicy.canShareTab(t)))
       .filter(t => /^https?:/i.test(t.url || '') && !this.isExcluded({ url: t.url, partition: t.partition }))
       .slice(0, this.MAX_SNAP_TABS)
       .map(t => ({ url: t.url, title: String(t.title || '').slice(0, 120) }));

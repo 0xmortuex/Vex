@@ -13,7 +13,8 @@
 //     with a password box outside a form (a login or sign-up page);
 //   * card, one-time-code and username fields (autocomplete) and any field
 //     whose name or id suggests a secret;
-//   * email, phone and number boxes — only text, search, url and textareas;
+//   * email, phone and number boxes — only text, search, url and textareas, and
+//     not those either when autocomplete marks them as email or phone;
 //   * anything on a page that is not http(s).
 // Switch it off in Settings and nothing is sampled; "Forget" empties the store.
 
@@ -24,7 +25,7 @@ function vexSnapshotCapture(opts) {
   if (!opts || !opts.forms) return out;
   var TYPES = { text: 1, search: 1, url: 1, '': 1 };
   var SECRET = /pass|pwd|pin|cvv|cvc|card|ccnum|ssn|otp|token|secret|iban|security|verification|auth/i;
-  var AUTO = /cc-|password|one-time-code|username|current-|new-/i;
+  var AUTO = /cc-|password|one-time-code|username|current-|new-|email|\btel\b/i;
   var pageHasPassword = !!document.querySelector('input[type="password"]');
   var nodes = document.querySelectorAll('input, textarea');
   for (var i = 0; i < nodes.length && out.fields.length < 40; i++) {
