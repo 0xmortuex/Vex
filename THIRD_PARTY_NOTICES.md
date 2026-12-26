@@ -2406,19 +2406,21 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ## Software Vex downloads while running
 
-These are **not** part of the Vex installer and are **not** distributed by Vex. Vex fetches them from their own publishers: a few automatically on first start (the filter lists, the spell-check dictionary and Widevine), the rest only when you turn on the feature that needs them. Each stays under its own licence.
+These are **not** part of the Vex installer and are **not** distributed by Vex. Vex fetches them from their own publishers: a few automatically (the filter lists, the spell-check dictionary and Widevine), the rest only when you turn on the feature that needs them. Each stays under its own licence.
 
 | Component | Licence | When Vex downloads it | From |
 |---|---|---|---|
 | **Tor Expert Bundle** 15.0.20 (Tor and the libraries it ships with, such as OpenSSL, libevent and zlib) | Tor: BSD-3-Clause; the bundled libraries under their own licences, included in the bundle | The first time you open a Tor tab, unless Tor is already running on your PC. Checked against a pinned SHA-256. | archive.torproject.org |
-| **ByeDPI** 0.17.3 | See its repository (https://github.com/hufrea/byedpi) | Only when you choose the Strong or Auto bypass mode for the Discord panel, or the Roblox bypass. Checked against a pinned SHA-256. | github.com/hufrea/byedpi releases |
+| **ByeDPI** 0.17.3 | See its repository (https://github.com/hufrea/byedpi) | Only when you choose the Strong or Auto bypass mode for the Discord panel, or the Roblox bypass, or agree to download it in the Unblock centre. Checked against a pinned SHA-256. | github.com/hufrea/byedpi releases |
 | **Extensions from the built-in catalogue** (for example Dark Reader, Stylus, Violentmonkey, Return YouTube Dislike, uBlock Origin, and extensions by 0xmortuex) | Each extension's own licence (for example uBlock Origin, Stylus and Return YouTube Dislike are GPL-3.0; Dark Reader and Violentmonkey are MIT) | Only when you click Install. | Each project's GitHub releases |
-| **Ad and tracker filter lists** (EasyList, EasyPrivacy, Peter Lowe's list, uBlock Origin lists) and the Ghostery `resources.json` | Each list's own licence (for example EasyList is GPL-3.0 / CC BY-SA 3.0) | On first start, then kept in your profile. | raw.githubusercontent.com/ghostery/adblocker |
+| **Ad and tracker filter lists** (EasyList, EasyPrivacy, Peter Lowe's list, uBlock Origin lists) and the Ghostery `resources.json` | Each list's own licence (for example EasyList is GPL-3.0 / CC BY-SA 3.0) | On first start, then again when your copy is more than 7 days old, unless the ad blocker is off. | raw.githubusercontent.com/ghostery/adblocker |
 | **Widevine CDM** | Proprietary, Google | On start, through Chromium's component updater, when it is missing or out of date. | Google |
 | **Spell-check dictionary** (en-US `.bdic`) | Hunspell/SCOWL dictionary licences (BSD/MIT-style) | Once, on first start. | redirector.gvt1.com (Google) |
 | **Whisper speech models** (`onnx-community/whisper-base`, `whisper-small`) | As stated on each model card (Whisper weights: MIT) | Only when you turn on dictation and agree to the download. | huggingface.co |
+| **whisper.cpp** b5454 (speech engine for voice control) | MIT | Only when you press Download in Settings › Voice control. Checked against a pinned SHA-256. | github.com/ggml-org/whisper.cpp releases |
+| **Whisper models in ggml format** (`ggml-base-q5_1`, `ggml-small-q5_1`) | MIT | Only when you press Download in Settings › Voice control. Checked against a pinned SHA-256. | huggingface.co/ggerganov/whisper.cpp |
 | **On-device AI models** (WebLLM) | Each model's own licence, shown on its model card | Only when you click Download in the AI settings. | huggingface.co/mlc-ai and raw.githubusercontent.com/mlc-ai |
-| **Tesseract OCR English data** | Apache-2.0 | The first time you read text from an image or scanned PDF. | cdn.jsdelivr.net (@tesseract.js-data) |
+| **Tesseract OCR English and Turkish data** | Apache-2.0 | The first time you read text from an image or scanned PDF, after you agree. Checked against a pinned SHA-256. | cdn.jsdelivr.net (@tesseract.js-data) |
 
-Vex also starts **Ollama** on your PC if you have installed it yourself; Ollama is not shipped or downloaded by Vex.
+Vex can also start **Ollama** on your PC, after asking you, if you have installed it yourself; Ollama is not shipped or downloaded by Vex.
 

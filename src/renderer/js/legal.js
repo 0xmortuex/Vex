@@ -21,48 +21,50 @@
 // Automated runs (check-ui, the smoke tests) start from a profile seeded past
 // first run, as they do for the wizard; nothing here accepts by itself.
 const VexLegal = {
-  VERSION: 2,
-  DATE: '2026-10-11',
+  VERSION: 3,
+  DATE: '2026-12-26',
   KEY: 'vex.legalAcceptedVersion',
   AT_KEY: 'vex.legalAcceptedAt',
 
   // What changed in VERSION, shown to a profile that accepted less (or nothing).
   CHANGES: {
     en: [
-      'You now agree to the privacy policy and terms before using Vex, and again only when they change.',
-      'Both documents now cover what Vex does by itself: Page Watch (also devices on your home network), reading sign-in codes from webmail tabs, Recall, Clipboard History, AI memory, reconnecting MCP servers, reminders that wake Vex, and weekly block-list updates.',
-      'Sync is described as it is: off until you set it up, end-to-end encrypted, and passwords and 2FA codes only if you turn that on.',
-      'Each item says what is sent, where, when, and the switch that turns it off.',
+      'The policy now lists features that were already in Vex but missing from it. This update does not switch any of them on.',
+      'By itself: a daily download of a list of dangerous sites, and, if the Unblock centre is on, the name of a site that looks blocked goes to Cloudflare’s DNS.',
+      'If you save your own AI key, your requests go straight to that AI company. AI memory is off by default, but stays on if you already had it on.',
+      'Optional features are described in full, such as the weekly password breach check, mail in the Morning Brief, developer checks and page automations. A page watched “as a hidden tab” is read with your sign-ins.',
+      'Vencord and the Discord theme are gone from Vex, so they are gone from the documents too.',
     ],
     tr: [
-      'Artık Vex’i kullanmadan önce gizlilik politikasını ve kullanım koşullarını kabul ediyorsunuz; bu yalnızca belgeler değiştiğinde yeniden sorulur.',
-      'İki belge de artık Vex’in kendiliğinden yaptıklarını anlatıyor: Sayfa İzleme (ev ağınızdaki cihazlar dahil), web posta sekmelerinden giriş kodlarının okunması, Recall, Pano Geçmişi, yapay zekâ belleği, MCP sunucularına yeniden bağlanma, Vex’i uyandıran hatırlatıcılar ve haftalık engelleme listesi güncellemeleri.',
-      'Eşitleme olduğu gibi anlatılıyor: siz kurana kadar kapalıdır, uçtan uca şifrelidir; parolalar ve 2FA kodları yalnızca siz açarsanız eşitlenir.',
-      'Her madde neyin, nereye, ne zaman gönderildiğini ve onu kapatan ayarı söylüyor.',
+      'Politika artık Vex’te zaten bulunan ama belgede eksik kalan özellikleri de listeliyor. Bu güncelleme bunların hiçbirini açmaz.',
+      'Kendiliğinden: tehlikeli siteler listesi günde bir kez indirilir; Engel kaldırma merkezi açıksa, engellenmiş görünen bir sitenin adı Cloudflare DNS’ine gönderilir.',
+      'Kendi yapay zekâ anahtarınızı kaydederseniz istekleriniz doğrudan o yapay zekâ şirketine gider. Yapay zekâ belleği varsayılan olarak kapalıdır, ama daha önce açıksa açık kalır.',
+      'Haftalık parola sızıntısı denetimi, Sabah özetindeki posta, yazılım geliştirme denetimleri (GitHub, paketler) ve sayfa otomasyonları gibi isteğe bağlı özellikler ayrıntılı anlatılıyor. Arka planda, görünmeyen bir sekmede izlenen bir sayfa, oturumlarınız açıkken okunur.',
+      'Vencord ve Discord teması Vex’ten kaldırıldığı için belgelerden de çıkarıldı.',
     ],
   },
 
   // The short list of what Vex does by itself (the same on both screens).
   SUMMARY: {
     en: [
-      'Vex sends no telemetry, analytics or crash reports, and nothing goes to the author.',
-      'By itself it checks GitHub for Vex updates and Google or GitHub for extension updates (at start and every 6 hours), and downloads the ad and tracker block lists once a week.',
+      'Vex sends no telemetry, analytics or crash reports, and nothing goes to the author unless you turn on sending version reviews to an address from the author.',
+      'By itself it checks GitHub for Vex updates and Google or GitHub for extension updates (at start and every 6 hours), and downloads the ad and tracker block lists once a week and a list of dangerous sites once a day.',
       'As you type, search suggestions go to the search engine you chose. Lists of sites fetch each site’s icon from that site.',
       'It keeps your history, settings and, when you use them, Recall, Clipboard History and AI memory on this PC. Passwords and 2FA secrets are encrypted with Windows.',
-      'Features you turn on work in the background: Page Watch checks pages (also devices on your home network), email-code autofill reads sign-in codes from webmail tabs you have open, reminders can wake Vex through Windows Task Scheduler.',
-      'The Discord panel’s network help is on by default and asks Cloudflare’s DNS (1.1.1.1) for Discord’s server addresses.',
-      'AI runs on your PC unless you set up a cloud AI server; with routing on Auto, a failed local answer may be retried in the cloud. The AI agent reads pages without your cookies.',
-      'Sync and cloud AI are off until you enter a server address; synced data is end-to-end encrypted.',
+      'Email-code autofill is on by default and reads sign-in codes from webmail tabs you have open. Features you turn on work in the background: Page Watch checks pages (also devices on your home network), and reminders can wake Vex through Windows Task Scheduler.',
+      'The Discord panel’s network help is on by default and asks Cloudflare’s DNS (1.1.1.1) for Discord’s server addresses. When a page looks blocked, the Unblock centre (on for new profiles) asks it for that site.',
+      'AI runs on your PC unless you set up a cloud AI server or save your own AI key; with routing on Auto, a failed local answer may be retried in the cloud. Pages the AI agent fetches itself are read without your cookies; it can also read tabs you have open.',
+      'Sync is off until you enter a server address; synced data is end-to-end encrypted.',
     ],
     tr: [
-      'Vex telemetri, analiz veya çökme raporu göndermez; geliştiriciye hiçbir şey gitmez.',
-      'Kendiliğinden Vex güncellemelerini GitHub’da, eklenti güncellemelerini Google’da veya GitHub’da arar (açılışta ve 6 saatte bir) ve reklam ve izleyici engelleme listelerini haftada bir indirir.',
+      'Vex telemetri, analiz veya çökme raporu göndermez; sürüm değerlendirmelerini geliştiricinin verdiği bir adrese göndermeyi açmadığınız sürece geliştiriciye hiçbir şey gitmez.',
+      'Kendiliğinden Vex güncellemelerini GitHub’da, eklenti güncellemelerini Google’da veya GitHub’da arar (açılışta ve 6 saatte bir); reklam ve izleyici engelleme listelerini haftada bir, tehlikeli siteler listesini günde bir indirir.',
       'Siz yazarken arama önerileri seçtiğiniz arama motoruna gider. Site listeleri her sitenin simgesini o siteden alır.',
       'Geçmişinizi, ayarlarınızı ve kullandığınızda Recall’u, Pano Geçmişi’ni ve yapay zekâ belleğini bu bilgisayarda tutar. Parolalar ve 2FA anahtarları Windows ile şifrelenir.',
-      'Açtığınız özellikler arka planda çalışır: Sayfa İzleme sayfaları (ev ağınızdaki cihazlar dahil) denetler, e-posta kodu doldurma açık web posta sekmelerinizdeki giriş kodlarını okur, hatırlatıcılar Windows Görev Zamanlayıcı ile Vex’i uyandırabilir.',
-      'Discord panelinin ağ yardımı varsayılan olarak açıktır ve Discord sunucularının adreslerini Cloudflare DNS’ine (1.1.1.1) sorar.',
-      'Bir bulut yapay zekâ sunucusu kurmadığınız sürece yapay zekâ bilgisayarınızda çalışır; yönlendirme Otomatik ise başarısız bir yerel yanıt bulutta yeniden denenebilir. Yapay zekâ ajanı sayfaları çerezleriniz olmadan okur.',
-      'Eşitleme ve bulut yapay zekâ, bir sunucu adresi girene kadar kapalıdır; eşitlenen veriler uçtan uca şifrelidir.',
+      'E-posta kodu doldurma varsayılan olarak açıktır ve açık web posta sekmelerinizdeki giriş kodlarını okur. Açtığınız özellikler arka planda çalışır: Sayfa İzleme sayfaları (ev ağınızdaki cihazlar dahil) denetler, hatırlatıcılar Windows Görev Zamanlayıcı ile Vex’i uyandırabilir.',
+      'Discord panelinin ağ yardımı varsayılan olarak açıktır ve Discord sunucularının adreslerini Cloudflare DNS’ine (1.1.1.1) sorar. Bir sayfa engellenmiş görünürse Engel kaldırma merkezi (yeni profillerde açıktır) o siteyi de buraya sorar.',
+      'Bir bulut yapay zekâ sunucusu kurmadığınız veya kendi yapay zekâ anahtarınızı kaydetmediğiniz sürece yapay zekâ bilgisayarınızda çalışır; yönlendirme Otomatik ise başarısız bir yerel yanıt bulutta yeniden denenebilir. Yapay zekâ ajanının kendi getirdiği sayfalar çerezleriniz olmadan okunur; ajan açık sekmelerinizi de okuyabilir.',
+      'Eşitleme, bir sunucu adresi girene kadar kapalıdır; eşitlenen veriler uçtan uca şifrelidir.',
     ],
   },
 

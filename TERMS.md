@@ -1,7 +1,7 @@
 # Vex terms of use
 
-Document version: 2
-Last updated: 2026-10-11
+Document version: 3
+Last updated: 2026-12-26
 
 These terms cover the Vex browser for Windows, made by 0xmortuex and published at https://github.com/0xmortuex/Vex. If you do not agree to them, do not use Vex.
 
@@ -30,7 +30,7 @@ Some Vex features work without a click each time: they check for updates, downlo
 You are responsible for how you use Vex and for following the laws that apply to you. In particular:
 
 - **Tor.** Vex can download Tor and open private tabs through the Tor network. Tor is legal in most places but restricted in some. Check your local law before you use it.
-- **Network bypass for Discord and Roblox (Light mode, ByeDPI).** These change how your traffic looks so that network blocks do not catch it. Using them may break the rules of your network, school, employer or internet provider, or local law. The Discord panel's "Light" mode (encrypted DNS lookups through Cloudflare and a split TLS greeting, for the Discord panel only) is on by default and is applied every time Vex starts; you can set it to Off in Settings › Privacy Hardening › "Discord and Roblox block bypass". ByeDPI ("Strong") is used only if you turn it on yourself, and then starts again each time Vex starts until you turn it off. Vex does not download or run zapret; it only mentions it.
+- **Network bypass for Discord, Roblox and other sites (Light mode, ByeDPI, Unblock centre).** These change how your traffic looks so that network blocks do not catch it. Using them may break the rules of your network, school, employer or internet provider, or local law. The Discord panel's "Light" mode (encrypted DNS lookups through Cloudflare and a split TLS greeting, for the Discord panel only) is on by default and is applied every time Vex starts; you can set it to Off in Settings › Privacy Hardening › "Discord and Roblox block bypass". ByeDPI ("Strong") is used only if you turn it on yourself, and then starts again each time Vex starts until you turn it off. The Unblock centre offers to open another site in these ways when it looks blocked. It opens a site that way only after you press the button, and again at every start only for sites you set to "On every time"; you can turn the offer off in Settings › Unblock centre. Vex does not download or run zapret; it only mentions it.
 - **Page Watch and other checks you set up.** Page Watch visits the pages you choose on the schedule you set, and can also watch devices on your own home network (such as a router or a printer page). Only watch pages and devices you are allowed to access, and respect each site's rules and rate limits.
 - **Email-code autofill and the Mail panel.** These read your own email to fill sign-in codes or show your inbox. Use them only with accounts that are yours.
 - **Extensions.** Extensions you install come from other people. Vex does not review them. They run with the permissions you give them, and Vex keeps them up to date automatically unless you turn that off (an update that asks for more permissions waits for you).
@@ -39,9 +39,10 @@ You are responsible for how you use Vex and for following the laws that apply to
 
 ## 6. Services you connect to
 
-Vex itself does not come connected to any server run by the author. The cloud features only work after you add a server address:
+Vex itself does not come connected to any server run by the author. The cloud features only work after you add a server address or, for cloud AI, your own key:
 
-- **Vex Sync** and **cloud AI** run on Cloudflare Workers that you deploy yourself (see SELF_HOSTING.md in the Vex repository), or that someone else runs and gives you the address for.
+- **Your own AI key.** If you save a key for an AI company (such as Anthropic, OpenAI, Google or OpenRouter), Vex sends your requests straight to that company. Its terms and prices apply, and you pay it for what you use.
+- **Vex Sync** and the **cloud AI server** run on Cloudflare Workers that you deploy yourself (see SELF_HOSTING.md in the Vex repository), or that someone else runs and gives you the address for.
 - Whoever runs that server is responsible for it. If the author runs a server and lets you use it, it is a free, best-effort service: there is **no promise that it will be available, keep your data, or keep working**. It can be changed, limited or shut down at any time, with or without notice. Keep a local copy of anything you care about.
 - **Keep your Sync recovery code safe.** Synced data is encrypted with a key only your devices have. If you lose every device and the recovery code, nobody can recover your synced data, including the server's operator.
 - **AI answers can be wrong.** They can be out of date, incomplete or made up. Do not rely on them for medical, legal, financial or safety decisions without checking.
@@ -53,7 +54,7 @@ Vex can play protected video and music (for example Netflix or Spotify) using th
 
 ## 8. Updates
 
-Vex checks GitHub for new versions when it starts and every 6 hours while it is open, unless you turn off "Check for updates automatically" in Settings › About. It installs an update only when you choose to. Updates may add, change or remove features. You can choose the update channel in Settings › About.
+Vex checks GitHub for new versions when it starts and every 6 hours while it is open, unless you turn off "Check for updates automatically" in Settings › About. It downloads an update only when you choose to. If you downloaded one but did not finish installing it, Vex installs it the next time you close Vex. Updates may add, change or remove features. You can choose the update channel in Settings › About.
 
 ## 9. Privacy
 
@@ -61,7 +62,7 @@ How Vex handles your data is described in the privacy policy ([PRIVACY.md](https
 
 ## 10. Changes to these terms
 
-These terms may change. Each version has a document version number and a "Last updated" date at the top. A Vex update that brings a new version asks you to agree to it before you go on using Vex; until you agree, the version you accepted earlier applies. The history of every change is visible in the Vex repository on GitHub.
+These terms may change. Each version has a document version number and a "Last updated" date at the top. A Vex update that brings a new document version asks you to agree to it before you go on using Vex; until you agree, the version you accepted earlier applies. The history of every change is visible in the Vex repository on GitHub.
 
 ## 11. Contact
 
