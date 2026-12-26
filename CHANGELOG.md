@@ -1,6 +1,6 @@
 # Changelog
 
-## v59.4.1 (2026-12-25) — A newer browser engine that still gets security fixes
+## v59.5.1 (2026-12-26) — A newer browser engine that still gets security fixes
 
 Vex is built on Electron, which contains the Chromium browser engine. The version Vex used, Electron 42, stopped getting security fixes on 20 October 2026. This release moves to Electron 45, which gets them until April 2027. The full set of automatic checks passed on it. Signing in through a pop-up window, your own extensions and sharing your screen in Discord were not tried by hand; if one of them stopped working, please report it.
 
@@ -9,8 +9,11 @@ Vex is built on Electron, which contains the Chromium browser engine. The versio
 
 ### Fixed
 - **Answering "Start Ollama?" works from the keyboard again, and no longer closes the AI panel.** When no AI is set up, Summarize Page asks whether to start Ollama. The AI panel could take the keyboard away from that question, so Escape did nothing and your typing went into the box behind it. If you had been using a page, answering could also close the panel. The question now keeps the keyboard, and afterwards you can type in the panel straight away. Try: With Ollama closed and no other AI set up, press Ctrl+K, choose Summarize Page and press Escape once. The question closes and the panel stays open.
+- **The timeline no longer keeps tabs that go through Tor or a proxy.** If you sent a site or a container through Tor or a proxy, the timeline still saved the address and title of its open tabs on your PC, although Settings said Tor tabs are never kept. Entries saved earlier go after 60 days. To remove them now, use "Forget what the timeline recorded" in Settings › Timeline, bookmarks and reading. Try: Open a site you send through Tor, wait ten minutes, then press Ctrl+K, choose Timeline and check that the newest list of open tabs leaves it out.
+- **Crash recovery skips more email and phone boxes.** Vex keeps text you type into pages so that a crash does not lose it, but is meant to leave out email addresses and phone numbers. It missed boxes that a page marks as one of these in another way. If a page does not mark the box at all, the text can still be kept.
 
 ### Changed
+- **Vex asks you once to agree to its updated documents.** The privacy policy and terms of use now also describe features that were already in Vex but missing from them, with what each one keeps or sends and where to switch it off. This update does not switch any of them on. Try: Start Vex after the update, read What changed and press I agree. It does not ask again at the next start.
 - **Some "choose a file" windows open in Downloads.** The new Electron starts them there when Vex does not name a folder, instead of in the folder you used last.
 
 ## v58.94.6 (2026-12-23) — Vex no longer freezes for seconds while you move around in it

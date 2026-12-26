@@ -2,7 +2,7 @@
 
 Bu dosya CHANGELOG.md’nin Türkçesidir. Vex Türkçe olduğunda “Yenilikler” kartı ve pencereleri bu metinleri gösterir; bir sürümün Türkçesi burada yoksa İngilizcesi gösterilir. Başlık biçimi İngilizce dosyayla aynıdır (`## v<sürüm> (tarih) — Başlık`), `(feature: kimlik)` etiketleri olduğu gibi kalır.
 
-## v59.4.1 (2026-12-25) — Güvenlik düzeltmelerini almayı sürdüren daha yeni bir tarayıcı motoru
+## v59.5.1 (2026-12-26) — Güvenlik düzeltmelerini almayı sürdüren daha yeni bir tarayıcı motoru
 
 Vex, içinde Chromium tarayıcı motoru bulunan Electron üzerine kuruludur. Vex’in kullandığı sürüm olan Electron 42, 20 Ekim 2026’da güvenlik düzeltmesi almayı bıraktı. Bu sürüm, Nisan 2027’ye kadar düzeltme alacak olan Electron 45’e geçiyor. Otomatik denetimlerin tamamı bu sürümde başarıyla geçti. Açılır pencereyle oturum açma, kendi eklentileriniz ve Discord’da ekran paylaşma elle denenmedi; bunlardan biri çalışmaz olduysa lütfen bildirin.
 
@@ -11,8 +11,11 @@ Vex, içinde Chromium tarayıcı motoru bulunan Electron üzerine kuruludur. Vex
 
 ### Düzeltildi
 - **“Ollama başlatılsın mı?” sorusu yeniden klavyeyle yanıtlanabiliyor ve artık yapay zekâ panelini kapatmıyor.** Hiçbir yapay zekâ ayarlanmamışken Sayfayı özetle, Ollama’nın başlatılıp başlatılmayacağını sorar. Yapay zekâ paneli klavyeyi bu sorudan alabiliyordu; bu yüzden Escape bir şey yapmıyor, yazdıklarınız da arkadaki kutuya gidiyordu. Bir sayfayı kullanıyorduysanız, soruyu yanıtlamak paneli de kapatabiliyordu. Artık klavye soruda kalıyor ve ardından panele hemen yazabiliyorsunuz. Deneyin: Ollama kapalıyken ve başka bir yapay zekâ ayarlı değilken Ctrl+K tuşlarına basın, Sayfayı özetle seçeneğini seçin ve bir kez Escape tuşuna basın. Soru kapanır, panel açık kalır.
+- **Zaman çizelgesi artık Tor ya da vekil sunucu üzerinden giden sekmeleri tutmuyor.** Bir siteyi ya da kapsayıcıyı Tor veya vekil sunucu üzerinden yönlendirdiyseniz, Ayarlar’da Tor sekmelerinin hiç tutulmadığı yazdığı hâlde zaman çizelgesi bunların açık sekmelerinin adresini ve başlığını bilgisayarınıza kaydediyordu. Önceden kaydedilenler 60 gün sonra silinir. Hemen silmek için Ayarlar › Zaman çizelgesi, yer imleri ve okuma bölümündeki “Zaman çizelgesinin kaydettiğini unut” düğmesini kullanın. Deneyin: Tor üzerinden yönlendirdiğiniz bir siteyi açın, on dakika bekleyin, sonra Ctrl+K tuşlarına basıp Zaman çizelgesi seçeneğini seçin ve en yeni açık sekme listesinde bu sitenin olmadığına bakın.
+- **Çökme kurtarma daha çok e-posta ve telefon kutusunu atlıyor.** Vex, bir çökmede kaybolmasın diye sayfalara yazdığınız metni tutar, ama e-posta adreslerini ve telefon numaralarını dışarıda bırakması gerekir. Bir sayfanın bunu başka bir yolla belirttiği kutuları kaçırıyordu. Sayfa kutuyu hiç işaretlemiyorsa metin yine tutulabilir.
 
 ### Değişti
+- **Vex, güncellenen belgeleri kabul etmenizi bir kez istiyor.** Gizlilik politikası ve kullanım koşulları artık Vex’te zaten bulunan ama belgelerde eksik olan özellikleri de anlatıyor: her birinin ne tuttuğu, ne gönderdiği ve nereden kapatıldığı. Bu güncelleme bunların hiçbirini açmaz. Deneyin: Güncellemeden sonra Vex’i açın, Neler değişti bölümünü okuyun ve Kabul ediyorum düğmesine basın. Sonraki açılışta yeniden sormaz.
 - **Bazı “dosya seç” pencereleri İndirilenler klasöründe açılıyor.** Vex bir klasör belirtmediğinde yeni Electron bu pencereleri en son kullandığınız klasör yerine orada başlatıyor.
 
 ## v58.94.6 (2026-12-23) — Vex içinde dolaşırken artık saniyelerce donmuyor
