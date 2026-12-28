@@ -1,5 +1,18 @@
 # Changelog
 
+## v58.37.3 (2026-12-16) — Large downloads are faster, and Health stops listing things that were not problems
+
+Large downloads can now use several connections at once, which is much faster from sites that slow each connection down. The rest of this release is about Memory › Health and the problem list: four things that showed up there again and again on a real PC were not faults in Vex, or were Vex asking for something it could not have. Each now behaves as it should and stops filling the list.
+
+### Changed
+- **Large downloads use several connections at once.** When a site allows it, a big file is fetched in a few parts at the same time, like Chrome's "Parallel downloading" setting. It helps most with sites that limit the speed of each connection, such as free file hosts: in testing, a 30 MB file from a server that sent 1 MB/s per connection took 12.7 s instead of about 34 s, with the same file at the end. Against a normal server it makes little difference. It is off while Settings › Downloads › "Pick up unfinished downloads after a restart" is on, because a file fetched in parts cannot be carried on safely after a restart; turning that setting on stops it from the next start. Try: Download a large file from a file-hosting site and watch the speed in the Downloads panel.
+
+### Fixed
+- **A full-screen game no longer counts as a graphics crash.** When a game starts or quits full-screen, Windows can take the graphics card away from other programs for a moment, and the browser engine restarts its graphics process on purpose. Vex wrote each of these into Health as "GPU — crashed (exit 34)" (14 times on one PC), and counted them toward the three crashes that switch hardware acceleration off at the next start. They are no longer crashes; a real graphics crash still is.
+- **History indexing stops asking for an AI model that is not installed.** If the local model chosen in Settings › AI is not installed in Ollama, history indexing asked for it on every page while Ollama ran and noted the same error each time (206 times on one PC). It now says so once and stops asking until local AI answers again, for example after you install the model or choose one you have. Anything you ask the AI yourself still tries and shows the error. Try: In Settings › AI, choose a model that is installed in Ollama.
+- **Game mode no longer reports "Could not unload the AI model" when Ollama is not running.** While a game runs and memory is short, Vex unloads its own AI model. On Windows the check whether Ollama is there can take more than two seconds to come back when it is not running, longer while a game fills memory, and Vex took the slow answer for an Ollama that would not respond. The second check now waits long enough, so a closed Ollama counts as nothing to unload, and a slow one that is running gets the time to answer and have its model unloaded.
+- **A short time without network is not a problem for Send to your devices.** The check for tabs sent from your other devices runs every two minutes and noted every short offline moment in Health. A network failure is now noted only when it lasts three checks in a row (about six minutes). An error the sync server gives is still noted at once.
+
 ## v58.30.2 (2026-12-14) — Vex no longer closes by itself when an extension starts, and Health says when it did
 
 One crash fix and one new Health line. Vex could close by itself, with no message, a moment after a page loaded, when you had an extension such as a userscript manager. Four crash reports since November showed it. It is fixed, and a launch that ends without Vex being closed now leaves a line in Health.
