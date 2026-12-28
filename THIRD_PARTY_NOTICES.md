@@ -42,11 +42,15 @@ The full SIL Open Font License 1.1 text is in [SIL Open Font License 1.1](#sil-o
 ## Code copied into the Vex source
 
 - **jsQR** (`src/renderer/vendor/jsQR.js`) — QR code reader used by the Authenticator to read 2FA QR codes. Apache License 2.0. Copyright 2017 Cosmo Wolfe. https://github.com/cozmo/jsQR. The file is the published `dist/jsQR.js` build and has no version header. Apache-2.0 text below.
-- **Runtime copies of shipped packages** (`src/renderer/vendor/runtime/`) — at build time Vex copies the browser builds of `@mlc-ai/web-llm`, `tesseract.js`, `tesseract.js-core`, `@huggingface/transformers` and `onnxruntime-web` into this folder (with their licence files) so the app can load them in its pages. Their npm packages are build-time only and are not otherwise packed; they and the packages their builds draw on are listed in [Packages inside the runtime copies](#packages-inside-the-runtime-copies), and their licence texts are below.
+- **Runtime copies of shipped packages** (`src/renderer/vendor/runtime/`) — at build time Vex copies the browser builds of `@mlc-ai/web-llm`, `tesseract.js`, `tesseract.js-core`, `@huggingface/transformers`, `onnxruntime-web`, `pdfjs-dist` (pdf.js, which draws the PDFs in Vex's own PDF viewer) and `fflate` (which unzips the documents in Vex's viewer for office documents and e-books) into this folder (with their licence files) so the app can load them in its pages. Their npm packages are build-time only and are not otherwise packed; they and the packages their builds draw on are listed in [Packages inside the runtime copies](#packages-inside-the-runtime-copies), and their licence texts are below.
+
+## Word lists in the Vex source
+
+- **English common-word list** (`src/renderer/js/reading-aids-lists.js`) — the 3,000 commonest words of 40 books that are in the public domain, from [Project Gutenberg](https://www.gutenberg.org/) (book ids are written in the file's header), counted by `scripts/build-wordlists.js`, plus about 40 modern everyday words written for the list. The list holds single words and counts, not text; the books are in the public domain, so there is no licence to carry. Turkish has no list of this size because no public-domain corpus of everyday Turkish could be found; Turkish keeps its short starter list.
 
 ## npm packages shipped with Vex
 
-96 packages. Licence names are as each package declares them in its `package.json`.
+101 packages. Licence names are as each package declares them in its `package.json`.
 
 | Package | Version | Licence |
 |---|---|---|
@@ -57,6 +61,9 @@ The full SIL Open Font License 1.1 text is in [SIL Open Font License 1.1](#sil-o
 | @ghostery/adblocker-extended-selectors | 2.18.0 | MPL-2.0 |
 | @ghostery/url-parser | 1.3.1 | MPL-2.0 |
 | @isaacs/fs-minipass | 4.0.1 | ISC |
+| @pdf-lib/fontkit | 1.1.1 | MIT |
+| @pdf-lib/standard-fonts | 1.0.0 | MIT |
+| @pdf-lib/upng | 1.0.1 | MIT |
 | @pinojs/redact | 0.4.0 | MIT |
 | @remusao/guess-url-type | 2.1.0 | MPL-2.0 |
 | @remusao/small | 2.1.0 | MPL-2.0 |
@@ -109,8 +116,10 @@ The full SIL Open Font License 1.1 text is in [SIL Open Font License 1.1](#sil-o
 | p-limit | 2.3.0 | MIT |
 | p-locate | 4.1.0 | MIT |
 | p-try | 2.2.0 | MIT |
+| pako | 1.0.11 | (MIT AND Zlib) |
 | parseley | 0.13.1 | MIT |
 | path-exists | 4.0.0 | MIT |
+| pdf-lib | 1.17.1 | MIT |
 | peberminta | 0.10.0 | MIT |
 | pino | 10.3.1 | MIT |
 | pino-abstract-transport | 3.0.0 | MIT |
@@ -139,6 +148,7 @@ The full SIL Open Font License 1.1 text is in [SIL Open Font License 1.1](#sil-o
 | tlds | 1.261.0 | MIT |
 | tldts-core | 7.4.2 | MIT |
 | tldts-experimental | 7.4.2 | MIT |
+| tslib | 1.14.1 | 0BSD |
 | uc.micro | 2.1.0 | MIT |
 | which-module | 2.0.1 | ISC |
 | wrap-ansi | 6.2.0 | MIT |
@@ -149,7 +159,7 @@ The full SIL Open Font License 1.1 text is in [SIL Open Font License 1.1](#sil-o
 
 ### Packages inside the runtime copies
 
-36 packages whose browser builds (or code bundled into them) ship in `src/renderer/vendor/runtime/`. Licence names are as each package declares them in its `package.json`.
+37 packages whose browser builds (or code bundled into them) ship in `src/renderer/vendor/runtime/`. Licence names are as each package declares them in its `package.json`.
 
 | Package | Version | Licence |
 |---|---|---|
@@ -168,6 +178,7 @@ The full SIL Open Font License 1.1 text is in [SIL Open Font License 1.1](#sil-o
 | @protobufjs/utf8 | 1.1.2 | BSD-3-Clause |
 | @types/node | 26.4.1 | MIT |
 | bmp-js | 0.1.0 | MIT |
+| fflate | 0.8.3 | MIT |
 | flatbuffers | 25.9.23 | Apache-2.0 |
 | guid-typescript | 1.0.9 | ISC |
 | idb-keyval | 6.3.0 | Apache-2.0 |
@@ -178,6 +189,7 @@ The full SIL Open Font License 1.1 text is in [SIL Open Font License 1.1](#sil-o
 | onnxruntime-common | 1.31.0-dev.20260911-2a43ec07e | MIT |
 | onnxruntime-web | 1.31.0-dev.20260914-8d85527a0 | MIT |
 | opencollective-postinstall | 2.0.3 | MIT |
+| pdfjs-dist | 6.4.299 | Apache-2.0 |
 | platform | 1.3.6 | MIT |
 | protobufjs | 7.6.6 | BSD-3-Clause |
 | regenerator-runtime | 0.13.11 | MIT |
@@ -196,6 +208,9 @@ The full SIL Open Font License 1.1 text is in [SIL Open Font License 1.1](#sil-o
 
 Used by Electron, castLabs Electron and the packages below. Each package's copyright line(s) are listed; the licence text that applies to all of them follows.
 
+- **@pdf-lib/fontkit@1.1.1** — Copyright (c) 2014 Devon Govett; fork by Andrew Dillon
+- **@pdf-lib/standard-fonts@1.0.0** — Copyright (c) 2018 Andrew Dillon
+- **@pdf-lib/upng@1.0.1** — Copyright (c) 2017 Photopea
 - **@pinojs/redact@0.4.0** — Copyright (c) 2025 pinojs contributors
 - **@selderee/plugin-htmlparser2@0.12.0** — Copyright (c) 2021-2026 KillyMXI <killy@mxii.eu.org>
 - **adm-zip@0.6.1** — Copyright (c) 2012 Another-D-Mention Software and other contributors
@@ -208,6 +223,7 @@ Used by Electron, castLabs Electron and the packages below. Each package's copyr
 - **decamelize@1.2.0** — Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
 - **emoji-regex@8.0.0** — Copyright Mathias Bynens <https://mathiasbynens.be/>
 - **encoding-japanese@2.4.0** — Copyright (c) 2012-present polygonplanet; Copyright (c) Microsoft Corporation.
+- **fflate@0.8.3** — Copyright (c) 2026 Arjun Barrett
 - **find-up@4.1.0** — Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
 - **he@1.2.0** — Copyright Mathias Bynens <https://mathiasbynens.be/>
 - **html-to-text@10.0.1** — Copyright (c) Malte Legenhausen <legenhausen@werk85.de>
@@ -230,6 +246,7 @@ Used by Electron, castLabs Electron and the packages below. Each package's copyr
 - **p-try@2.2.0** — Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
 - **parseley@0.13.1** — Copyright (c) 2021-2025 KillyMXI <killy@mxii.eu.org>
 - **path-exists@4.0.0** — Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
+- **pdf-lib@1.17.1** — Copyright (c) 2019 Andrew Dillon
 - **peberminta@0.10.0** — Copyright (c) 2021-2025 KillyMXI <killy@mxii.eu.org>
 - **pino@10.3.1** — Copyright (c) 2016-2025 Matteo Collina, David Mark Clements and the Pino contributors listed at <https://github.com/pinojs/pino#the-team> and in the README file.
 - **pino-abstract-transport@3.0.0** — Copyright (c) 2021 pino
@@ -333,6 +350,7 @@ Used by jsQR and the packages below. Any NOTICE file a package ships is reproduc
 - **flatbuffers@25.9.23** — by The FlatBuffers project (https://github.com/google/flatbuffers)
 - **idb-keyval@6.3.0** — Copyright 2016, Jake Archibald (https://github.com/jakearchibald/idb-keyval)
 - **long@5.3.2** — by Daniel Wirtz <dcode@dcode.io> (https://github.com/dcodeIO/long.js)
+- **pdfjs-dist@6.4.299** — Copyright 2024 Mozilla Foundation and the pdf.js contributors (https://github.com/mozilla/pdf.js). Its image decoders (JBIG2, OpenJPEG, QCMS) and its standard fonts (Liberation, Foxit) ship with their own licence files in `pdfjs/wasm` and `pdfjs/standard_fonts` next to it.
 - **tesseract.js@7.0.0** (https://github.com/naptha/tesseract.js)
 - **tesseract.js-core@7.0.0** — by antimatter15 (https://github.com/naptha/tesseract.js-core)
 - **wasm-feature-detect@1.9.0** — Copyright 2017 Google Inc. (GoogleChromeLabs/wasm-feature-detect)
@@ -2099,6 +2117,53 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+#### pako@1.0.11 — (MIT AND Zlib)
+
+```
+(The MIT License)
+
+Copyright (C) 2014-2017 by Vitaly Puzrin and Andrei Tuputcyn
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+The zlib part of this licence (pako is a port of zlib):
+
+(C) 1995-2013 Jean-loup Gailly and Mark Adler
+(C) 2014-2017 Vitaly Puzrin and Andrey Tupitsin
+
+This software is provided 'as-is', without any express or implied
+warranty.  In no event will the authors be held liable for any damages
+arising from the use of this software.
+
+Permission is granted to anyone to use this software for any purpose,
+including commercial applications, and to alter it and redistribute it
+freely, subject to the following restrictions:
+
+1. The origin of this software must not be misrepresented; you must not
+   claim that you wrote the original software. If you use this software
+   in a product, an acknowledgment in the product documentation would be
+   appreciated but is not required.
+2. Altered source versions must be plainly marked as such, and must not be
+   misrepresented as being the original software.
+3. This notice may not be removed or altered from any source distribution.
+```
+
 #### @protobufjs/aspromise@1.1.2, @protobufjs/base64@1.1.2, @protobufjs/codegen@2.0.5, @protobufjs/eventemitter@1.1.1, @protobufjs/fetch@1.1.1, @protobufjs/float@1.0.2, @protobufjs/path@1.1.2, @protobufjs/pool@1.1.0, @protobufjs/utf8@1.1.2 — BSD-3-Clause
 
 ```
@@ -2172,6 +2237,23 @@ Code generated by the command line utilities is owned by the owner
 of the input file used when generating it. This code is not
 standalone and requires a support library to be linked with it. This
 support library is itself covered by the above license.
+```
+
+#### tslib@1.14.1 — 0BSD
+
+```
+Copyright (c) Microsoft Corporation.
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY
+AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
+LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR
+OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
+PERFORMANCE OF THIS SOFTWARE.
 ```
 
 #### webidl-conversions@3.0.1 — BSD-2-Clause
