@@ -1,5 +1,15 @@
 # Changelog
 
+## v58.30.2 (2026-12-14) — Vex no longer closes by itself when an extension starts, and Health says when it did
+
+One crash fix and one new Health line. Vex could close by itself, with no message, a moment after a page loaded, when you had an extension such as a userscript manager. Four crash reports since November showed it. It is fixed, and a launch that ends without Vex being closed now leaves a line in Health.
+
+### Fixed
+- **Vex closed by itself when an extension started.** Some pages ask the browser to load pages you may open next, before you click. To be ready for them, the browser started a spare page process in the background. When an extension's background script started just then, the browser gave it that spare process, which is not made for extensions. The browser's own final check then stopped the whole of Vex. It happened only some of the time: in testing with a userscript manager and a page like that, Vex closed after 9 and 23 extension starts, and not at all in a third run. Vex now asks the browser not to start that spare process. Pages still load ahead as before. With the fix, two runs of nearly 50 extension starts each did not close Vex.
+
+### Added
+- **Health shows it when Vex closed by itself.** A crash of Vex itself left a crash dump and nothing else, so Memory › Health and the problem report showed nothing. Now, when Vex starts and finds that the last launch ended without being closed, it adds "Vex closed unexpectedly" to Health. The line says when that launch started, its version, and the crash dumps written since. If there are none, it says Vex was most likely ended from outside: Task Manager, a shutdown or a power cut. The first launch after this update says nothing, because the version before it did not record how it closed. Try: End Vex in Task Manager, open it again, then open Memory › Health and check for "Vex closed unexpectedly".
+
 ## v58.23.4 (2026-12-07) — An update installs when Vex closes for it, and the Vizor link works again
 
 Two fixes to how Vex quits, both found through updates. Sometimes you pressed Update now, Vex closed, and nothing came back: Vex was still running with no window and the installer had never started. And an update that was downloaded but not installed was meant to install the next time you closed Vex, and did not.
