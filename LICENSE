@@ -1,21 +1,67 @@
-MIT License
+Vex Licence - All rights reserved
 
 Copyright (c) 2026 0xmortuex
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+"Vex" means the Vex browser: its installers and apps, and its source code,
+design, text, images and documentation. "The author" means 0xmortuex.
+Vex is free to use, but it is not open source.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. What you may do
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+   a. Install and use the official releases of Vex, free of charge, on as many
+      devices as you like that you own or use, at home or at work.
+   b. Keep copies of the official installer as a backup for yourself.
+   c. Deploy the server code in the "workers" folder, and the phone page in the
+      "companion" folder, on your own accounts, to run Vex's optional online
+      features (such as Vex Sync, the cloud AI server and the relays) for
+      yourself and people you know, and make the changes that needs. You may not
+      sell it or offer it as a public service.
+
+   What you make or save with Vex, such as notes, themes and settings, is yours,
+   and you may share it.
+
+2. What you may not do without written permission from the author
+
+   a. Copy, change, translate or build Vex or any part of its source code, or
+      use any part of it in another project, whether or not that project is free.
+   b. Publish, share, sell, rent or sublicense Vex or a changed version of it.
+      You may share a link to the official download page.
+   c. Take Vex apart (decompile, disassemble or unpack it) to get at its source
+      code or to make a product that copies it.
+   d. Use the source code to train, fine-tune or test an AI model, or have an AI
+      tool rewrite or reproduce it.
+   e. Remove or change copyright and licence notices, or use the Vex name or logo
+      for another product.
+
+   Being able to see the source code gives you no other rights to it.
+
+3. Limits of this licence
+
+   a. Nothing here takes away rights that the law gives you and that a licence
+      cannot remove, or rights GitHub's Terms of Service give its users for
+      content published there.
+   b. Parts of Vex are made by other people. They stay under their own licences,
+      listed in THIRD_PARTY_NOTICES.md. Nothing here limits your rights under
+      those licences. Where one of them requires it, you may change Vex for your
+      own use and take it apart to debug those changes.
+   c. Vex 58.94.6 and earlier releases, and source code published with the MIT
+      License before 29 December 2026, stay under the MIT License. This licence
+      covers every version of Vex that is published with it.
+
+4. If you break this licence
+
+   Your right to use Vex under this licence ends. It comes back if you put things
+   right within 30 days of being told.
+
+5. Permission
+
+   To ask for permission, open an issue at
+   https://github.com/0xmortuex/Vex/issues
+
+6. No warranty
+
+VEX IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. TO THE FULLEST EXTENT THE LAW ALLOWS,
+THE AUTHOR IS NOT LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+CONTRACT, TORT OR OTHERWISE, ARISING FROM VEX OR ITS USE.
