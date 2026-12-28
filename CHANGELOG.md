@@ -1,5 +1,23 @@
 # Changelog
 
+## v58.94.6 (2026-12-23) — Vex no longer freezes for seconds while you move around in it
+
+This release is about one thing: moments when nothing in Vex could be clicked, not even X, minimize and maximize. Vex draws those three buttons itself, so anything that keeps its window busy makes them dead as well. The causes below were found by recording a real Vex in daily use and by clicking through a test copy with the same amount of data. Not every freeze is explained yet: if the graphics driver itself fails, Vex and other programs can still stop for a moment.
+
+### Fixed
+- **Vex Sync froze the window every two minutes.** With Vex Sync on, Vex compares what is stored on the PC with the server every two minutes, and after pages you visit. For each stored item it rebuilt the whole list of synced settings. With about 3,500 items the window stood still for more than 4 seconds each time, and for 6 to 8 seconds after a page visit. A round now takes under 0.4 seconds, in pieces too short to notice. Try: With Vex Sync on, use Vex for five minutes and check that the buttons always answer.
+- **A finished program download froze Vex.** Windows holds a new .exe file until its virus check is over, and Vex waited for that with every window stopped: 6 seconds for a 184 MB program in testing, and up to 11.8 seconds in a real log. Vex now waits in the background. The file is still checked in the same way before you can open it. Try: Download a large installer and keep using Vex while it finishes.
+- **Minimize, maximize and X did nothing while a question was open.** The dimmed background behind a question such as "Close this tab?" took their clicks. They now work while it is open. Try: Close a tab that asks first, and press minimize while the question is showing.
+- **Programs you added to Game mode were not always noticed.** Vex asked Windows for the list of running programs, and on a busy PC the answer took 25 to 93 seconds, longer than Vex waits. It now gets the list in under a second. Try: In Settings, find Gaming and streaming › Game mode, press Add a game…, enter the program's name, then start it.
+
+### Changed
+- **Moving quickly between tabs and panels no longer stops the window.** On each tab change Vex asked its main process for a tab's address about 30 times, and waited each time. It now remembers the address a page announced; checks for passwords, passkeys and sign-in codes still ask. Twenty quick tab changes stopped the window for 0.13 seconds in total in testing, instead of 1.3. In Turkish, translating the window again after each panel change is also much shorter. Try: Switch quickly between ten tabs and then press minimize.
+- **Settings, the Library and the Toolbox open faster.** The Library is drawn once instead of up to four times, the Toolbox prepares only the part you can see, and Settings adds its sections a few at a time when you come back to it. In testing, the longest stop went from 0.5 to 0.15 seconds in the Library, and from about 1.3 to 0.5 seconds when you come back to Settings. The first time you open Settings after a start still takes about 0.7 seconds, or 1.3 in Turkish. Try: Open Settings, the Library and the Toolbox one after another.
+- **Vex starts with less waiting.** With a new profile, the window was blocked for more than 5 seconds in total during a start; it is now a little over 1 second. Try: Close Vex, open it again and press minimize as soon as the window appears.
+- **More of the background work leaves the window alone.** Building the ad blocker's lists, checking the files of your extensions, reading the list of extensions (about 2 seconds after one start), the sign-out warning's timer and Wake All Tabs no longer hold every window while they run.
+- **Health says more about a stall.** When Vex was stuck for two seconds or longer, the line in Memory › Health now also says how much processor time Vex used and how much memory was free, which shows whether it was working or waiting.
+- **Outside packages with new security warnings are updated.** One of them, domutils, could hang on a specially made e-mail. Vex already had the step that uses it switched off.
+
 ## v58.37.3 (2026-12-16) — Large downloads are faster, and Health stops listing things that were not problems
 
 Large downloads can now use several connections at once, which is much faster from sites that slow each connection down. The rest of this release is about Memory › Health and the problem list: four things that showed up there again and again on a real PC were not faults in Vex, or were Vex asking for something it could not have. Each now behaves as it should and stops filling the list.
